@@ -302,8 +302,8 @@
       "Das Spiel zählt keine Abschüsse, zeigt keine Heldenposen und macht niemanden zum Feindbild. Es zeigt Arbeit, Unsicherheit und die Folgen einer Meldung.",
       "Die Spielfigur ist erfunden. Ich behaupte an keiner Stelle, du könntest seine Erlebnisse nachspielen, oder das Spiel bilde jede Handlung genau nach."
     ],
-    "einheit_nennen": false,
-    "einheit_text": "Horst Woyciniuk diente 1945 als vorgeschobener Beobachter im Artillerie-Regiment der 32. SS-Freiwilligen-Grenadier-Division „30. Januar“; so steht es auch in den Beschreibungen der Reihe. Die Spielfigur Horst Wolinski ist erfunden und gehört einer erfundenen Heeresbatterie an. Woyciniuk selbst war kein Soldat der Wehrmacht, und das Spiel behauptet das auch nicht."
+    "einheit_nennen": true,
+    "einheit_text": "Horst Woyciniuk diente 1945 als vorgeschobener Beobachter im Artillerie-Regiment der 32. SS-Freiwilligen-Grenadier-Division „30. Januar“. Die Division wurde Anfang 1945 aus Schul- und Ersatzeinheiten aufgestellt und kämpfte an der Oder südlich von Frankfurt. So steht es auch in den Beschreibungen der Reihe. Die Waffen-SS war Teil der SS, die der Internationale Militärgerichtshof in Nürnberg 1946 zur verbrecherischen Organisation erklärte. Das gehört zu dieser Geschichte und wird hier nicht verschwiegen. Die Spielfigur Horst Wolinski ist erfunden und gehört einer erfundenen Batterie des Heeres an. Das Spiel behauptet nicht, Woyciniuk habe in der Wehrmacht gedient."
   },
   "claim_geschichte": "Seine Geschichte. Deine Perspektive.",
   "claim_bruecke": "Du kennst seine Geschichte. Jetzt erlebst du die Schlacht aus der Sicht eines Beobachters.",
