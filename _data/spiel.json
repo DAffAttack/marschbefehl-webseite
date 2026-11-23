@@ -1,0 +1,311 @@
+{
+  "_hinweis": "Spielbereich /spiel/ (ODERLAND-Kampagne 23.11.2026). Name und Phase kommen aus der Kampagne (E:/KI_Hauptordner/ODERLAND_Kampagne/daten/marke.json + kampagne.json, übertragen durch werkzeug/web_medien.py). Phase steuert, welche Abschnitte gebaut werden. Nichts davon ist veröffentlicht, solange der Branch spiel-oderland nicht gemergt ist.",
+  "name": "ODERLAND",
+  "untertitel": "Seelower Höhen · April 1945",
+  "claim": "Wer zuerst sieht, entscheidet.",
+  "phase": "B",
+  "vorschau": true,
+  "liste_offen": false,
+  "steam_url": "",
+  "kauf_url": "",
+  "kennzeichnung": "Spielszene · früher Entwicklungsstand · Farbstimmung nachbearbeitet",
+  "kurz": "Ein Scherenfernrohr, eine Höhenkante, das ganze Oderbruch vor dir. Du bist der vorgeschobene Beobachter einer Artilleriebatterie: Du suchst, erkennst und meldest. Was du meldest, entscheidet, wo das Feuer liegt.",
+  "kern": [
+    {
+      "zahl": "15 km",
+      "text": "Sicht von der Höhenkante bis zur Oder",
+      "tip": "Sichtweite im Spiel bei klarem Wetter (Beschluss D-142). Dahinter beginnt die Erdkrümmung."
+    },
+    {
+      "zahl": "1",
+      "text": "Fernrohr. Dein wichtigstes Werkzeug",
+      "tip": "Nachbau des Scherenfernrohrs 14 nach Fotos und Maßskizze."
+    },
+    {
+      "zahl": "5",
+      "text": "Waffen, die du anfordern kannst",
+      "tip": "Granatwerfer 34, leichte Feldhaubitze 18, schwere Feldhaubitze 18, Nebelwerfer 41, Flak 8,8 cm im Erdeinsatz. Stand: früher Entwicklungsstand."
+    },
+    {
+      "zahl": "0",
+      "text": "Schüsse, die du selbst abgibst",
+      "tip": "Kein Shooter: Du schießt nicht selbst. Dein Werkzeug ist die Meldung über Funk."
+    }
+  ],
+  "mechaniken": [
+    {
+      "titel": "Suchen",
+      "text": "Schwenke das Scherenfernrohr über das Bruch. Kolonnen, Trupps und Geschütze tauchen hinter Gehöften, Alleen und Senken auf, nicht auf Bestellung.",
+      "bild": "kv06_doerfer"
+    },
+    {
+      "titel": "Erkennen",
+      "text": "Vergrößern, scharfstellen, vergleichen. Den Typ bestimmst du selbst, mit Erkennungstafeln. Verwechseln ist möglich.",
+      "bild": "kv05_golzow"
+    },
+    {
+      "titel": "Melden",
+      "text": "Über die Konsole und den Funk gibst du Zielart, Lage und Dringlichkeit durch. Ungenaue Meldungen haben Folgen.",
+      "bild": "kv14_konsole"
+    },
+    {
+      "titel": "Feuer leiten",
+      "text": "Du wählst die Waffe, siehst den Einschlag im Fernrohr und korrigierst aus deiner Sicht, bis die Lage stimmt.",
+      "bild": "kv12_einschlag"
+    }
+  ],
+  "orte": [
+    {
+      "id": "seelow",
+      "name": "Seelow",
+      "text": "Die Kleinstadt auf der Höhe. Kirchturm, Hauptstraße, und unterhalb das offene Bruch.",
+      "bild": "kv11_seelow"
+    },
+    {
+      "id": "werbig",
+      "name": "Werbig",
+      "text": "Bahnknoten am Fuß der Höhen. Wer hier steht, liegt in der Sichtlinie.",
+      "bild": "kv04_werbig"
+    },
+    {
+      "id": "reichsstrasse",
+      "name": "Reichsstraße 1",
+      "text": "Die große Straße von Küstrin nach Berlin, gesäumt von Alleebäumen.",
+      "bild": "kv03_schatten"
+    },
+    {
+      "id": "bruch",
+      "name": "Das Oderbruch",
+      "text": "Flach, weit, durchzogen von Gräben, Alleen und Gehöften. Im Morgengrauen liegt Dunst darüber.",
+      "bild": "kv01_bruch"
+    },
+    {
+      "id": "golzow",
+      "name": "Golzow",
+      "text": "Kirche und Gehöfte mitten in der Ebene, im Fernrohr auf viele Kilometer zu erkennen.",
+      "bild": "kv05_golzow"
+    },
+    {
+      "id": "hoehe",
+      "name": "Die Höhenkante",
+      "text": "30 bis 50 Meter fällt sie ins Bruch ab. Hier liegt die B-Stelle.",
+      "bild": "kv07_bstelle"
+    }
+  ],
+  "galerie": [
+    "kv01_bruch",
+    "kv07_bstelle",
+    "kv06_doerfer",
+    "kv05_golzow",
+    "kv02_allee",
+    "kv03_schatten",
+    "kv04_werbig",
+    "kv11_seelow",
+    "kv09_gegenlicht",
+    "kv12_einschlag",
+    "kv14_konsole",
+    "kv08_kiefern"
+  ],
+  "bildtitel": {
+    "kv01_bruch": "Das Bruch im Morgengrauen",
+    "kv02_allee": "Die tote Allee",
+    "kv03_schatten": "Schatten auf der Reichsstraße",
+    "kv04_werbig": "Werbig, Dorfstraße",
+    "kv05_golzow": "Golzow im Fernrohr, 30-fach",
+    "kv06_doerfer": "Gehöfte im Bruch, 10-fach",
+    "kv07_bstelle": "Unter dem Tarnnetz der B-Stelle",
+    "kv08_kiefern": "Blick durch die Kiefern",
+    "kv09_gegenlicht": "Gegenlicht über dem Trichterfeld",
+    "kv10_hoehe": "Von der Höhe nach Norden",
+    "kv11_seelow": "Seelow, an der Kirche",
+    "kv12_einschlag": "Feuerablauf-Instrument: Einschlag",
+    "kv13_flug": "Feuerablauf-Instrument: Flug",
+    "kv14_konsole": "Die Konsole der B-Stelle"
+  },
+  "journal": [],
+  "neuigkeiten": [],
+  "faq": [
+    {
+      "f": "Was ist das für ein Spiel?",
+      "a": "Eine historische Simulation: Du bist vorgeschobener Beobachter einer deutschen Artilleriebatterie an den Seelower Höhen im April 1945. Du beobachtest durch das Scherenfernrohr, erkennst Fahrzeuge und Trupps, meldest über Funk und leitest das Feuer. Du schießt nicht selbst."
+    },
+    {
+      "f": "Wann erscheint es?",
+      "a": "Es gibt noch keinen Termin. Das Spiel ist in Entwicklung. Einen Termin nenne ich erst, wenn ich ihn halten kann."
+    },
+    {
+      "f": "Was wird es kosten?",
+      "a": "Das steht noch nicht fest."
+    },
+    {
+      "f": "Auf welchen Geräten läuft es?",
+      "a": "Entwickelt wird für Windows-PCs, mit der Unreal Engine 5."
+    },
+    {
+      "f": "Sind die Bilder echt?",
+      "a": "Ja, alle Bilder stammen aus dem Spiel, früher Entwicklungsstand. Für die Werbung habe ich bei einigen nur die Farbstimmung nachbearbeitet, das steht dann am Bild. Gameplay-Videos zeige ich erst, wenn es echte Spielszenen gibt."
+    },
+    {
+      "f": "Wie genau ist das Gelände?",
+      "a": "Das Gelände ist nach echten Höhendaten gebaut, Felder, Wege und Wald nach Luftbildern aus der Zeit kurz nach dem Krieg. Die Sichtlinien von der Höhe ins Bruch sind nachgerechnet."
+    },
+    {
+      "f": "Verherrlicht das Spiel den Krieg?",
+      "a": "Nein. Das Spiel zeigt das Geschehen sachlich und aus der Sicht eines Beobachters. Es gibt keine Abschusszähler und keine Propaganda. Grundlage ist die gleiche Arbeit wie auf dem Kanal: Quellen, Gelände, Abläufe."
+    },
+    {
+      "f": "Wie hängt das mit dem Kanal zusammen?",
+      "a": "Die Rolle ist angelehnt an das Tagebuch von Horst Woyciniuk, das ich in der Reihe „Tagebuch eines Soldaten“ erzählt habe. Spielfigur und Batterie sind erfunden. Was überliefert, was rekonstruiert und was erfunden ist, steht auf der Seite „Die Geschichte hinter dem Spiel“."
+    },
+    {
+      "f": "Spiele ich Horst Woyciniuk?",
+      "a": "Nein. Du spielst eine erfundene Figur, Unteroffizier Horst Wolinski. Die Rolle ist angelehnt an das Tagebuch, aber das Spiel erzählt nicht seine Erlebnisse nach. Er beobachtete südlich von Frankfurt (Oder), das Spiel liegt an den Seelower Höhen."
+    },
+    {
+      "f": "Kann ich mittesten?",
+      "a": "Noch nicht. Wenn es eine Testphase gibt, erfährt es die Interessentenliste zuerst."
+    },
+    {
+      "f": "Wer entwickelt das Spiel?",
+      "a": "Ich, Enrico Holland, als unabhängiger Entwickler. Ich betreibe auch den Kanal Zeitreise Seelower Höhen und die Führungen an den Seelower Höhen."
+    }
+  ],
+  "social": [
+    {
+      "name": "YouTube",
+      "url": "https://www.youtube.com/channel/UCS66v6xykvKupyUme3wpMwA"
+    },
+    {
+      "name": "Facebook",
+      "url": "https://www.facebook.com/histograf.de"
+    },
+    {
+      "name": "Instagram",
+      "url": "https://www.instagram.com/marschbefehl_/"
+    },
+    {
+      "name": "Telegram",
+      "url": "https://t.me/histograf"
+    }
+  ],
+  "geschichte": {
+    "titel": "Die Geschichte hinter dem Spiel",
+    "einleitung": "Von Februar bis April 1945 schrieb ein Artilleriebeobachter fast jeden Tag auf, was er sah, meldete und erlebte. Aus seinem Tagebuch wurde die Kanal-Reihe „Tagebuch eines Soldaten“. Aus der Reihe wurde die Idee für dieses Spiel.",
+    "kurz": "Die Rolle in ODERLAND ist angelehnt an das Tagebuch von Horst Woyciniuk, das ich in acht Folgen auf dem Kanal erzählt habe. Er beobachtete südlich von Frankfurt (Oder). Das Spiel versetzt dich an die Seelower Höhen.",
+    "drei": [
+      {
+        "titel": "Eine überlieferte Geschichte",
+        "text": "Das Tagebuch eines vorgeschobenen Beobachters, 1. Februar bis 28. April 1945: B-Stellen in Giebeln, auf Dächern und Kirchtürmen, zugeteilte Munition, zerschossene Leitungen."
+      },
+      {
+        "titel": "Eine historische Schlacht",
+        "text": "Die Oderfront im Frühjahr 1945. Das Spiel liegt an den Seelower Höhen bei Werbig, gebaut aus echten Höhendaten und Luftbildern aus der Zeit kurz nach dem Krieg."
+      },
+      {
+        "titel": "Eine spielbare Perspektive",
+        "text": "Kein Feldherr, kein Schütze. Ein Beobachter mit Fernrohr, Karte und Funk, der sucht, erkennt, meldet und entscheidet."
+      }
+    ],
+    "reihe_titel": "Tagebuch eines Soldaten",
+    "reihe_text": "Sieben Folgen und ein Nachwort, erzählt mit eigener Stimme, eigenen Karten und Aufnahmen der Orte von heute. Rund 200.000 Aufrufe und fast 1.000 Kommentare.",
+    "folgen": [
+      {
+        "id": "W8Kz85bttEE",
+        "nr": "Teil 1",
+        "titel": "Die letzten Kämpfe vor Berlin",
+        "text": "Erster Einsatz als Beobachter an der Brücke Rautenkranz. Im Trommelfeuer vor Wiesenau wird er verschüttet."
+      },
+      {
+        "id": "YWC2W4jKTCE",
+        "nr": "Teil 2",
+        "titel": "Während die Front zerfällt, gibt es Gänsebraten",
+        "text": "Eine B-Stelle mit weiter Sicht nach Osten. Am Ende darf er auf ein lohnendes Ziel nur zehn Schuss schießen."
+      },
+      {
+        "id": "-VJux8RUk_o",
+        "nr": "Teil 3",
+        "titel": "Bricht jetzt die Oderlinie?",
+        "text": "Beobachtung aus dem Giebel einer Schule in Brieskow. Eine Feindbatterie wird aufgeklärt und bestätigt."
+      },
+      {
+        "id": "AgxLlofKS9A",
+        "nr": "Teil 4",
+        "titel": "23 Schuss auf eine Pak",
+        "text": "Er bildet selbst Beobachter aus. Auf eine einzelne Pak gehen 23 Schuss."
+      },
+      {
+        "id": "LC76UiMTVcw",
+        "nr": "Teil 5",
+        "titel": "Der Tag, an dem sie in die Hölle blicken, ist gekommen",
+        "text": "Ostern unter Beschuss, eine B-Stelle auf dem Dach, das Beobachtungsbuch im Minutentakt."
+      },
+      {
+        "id": "gNgFlrfRyaU",
+        "nr": "Teil 6",
+        "titel": "Zurück – wir können sie nicht aufhalten",
+        "text": "16. April: Nebel und Trommelfeuer. Rückzug von Kirchturm zu Kirchturm."
+      },
+      {
+        "id": "duGkJmrFocE",
+        "nr": "Teil 7",
+        "titel": "Letzte Kämpfe südlich Berlin",
+        "text": "Die Geschütze werden unbrauchbar gemacht, der Weg führt in den Kessel von Halbe. Dort endet das Tagebuch."
+      },
+      {
+        "id": "fSWVLxiI4JM",
+        "nr": "Nachwort",
+        "titel": "Ist dies alles nichts als eine Lüge?",
+        "text": "Zweifel der Zuschauer am Tagebuch, und was sich dazu belegen lässt."
+      }
+    ],
+    "karte_alt": "Karte aus der Reihe: Oder südlich von Frankfurt mit Müllrose, Wiesenau, Aurith und Ziltendorf",
+    "orte_titel": "Sein Abschnitt und das Spielgelände",
+    "orte_text": "Das Tagebuch spielt zwischen Frankfurt (Oder) und Halbe: Brieskow, Wiesenau, Lossow, Biegen. Das Spiel liegt weiter nördlich an den Seelower Höhen. Am 16. April 1945 schreibt er „Nebel, Nebel, weiter nichts als Nebel“. Am selben Morgen beginnt dort die Schlacht. Gleicher Tag, anderer Abschnitt.",
+    "matrix": [
+      {
+        "art": "belegt",
+        "titel": "Überliefert (Tagebuch)",
+        "punkte": [
+          "Arbeit als vorgeschobener Beobachter, 1.2. bis 28.4.1945",
+          "B-Stellen in Giebeln, auf Dächern und Kirchtürmen",
+          "Einschießen, Sperrfeuer, Nebel, zugeteilte Munition",
+          "Feindbatterien aufklären und melden",
+          "zerschossene Leitungen, ausgefallener Funk",
+          "Beobachtungsbuch im Minutentakt"
+        ]
+      },
+      {
+        "art": "rekonstruiert",
+        "titel": "Rekonstruiert (Quellen, Gelände)",
+        "punkte": [
+          "Gelände der Seelower Höhen aus Höhendaten und Luftbildern",
+          "Lage am 16./17. April bei Werbig nach Lagekarten",
+          "Scherenfernrohr 14 nach Fotos und Maßskizze",
+          "Waffen, Fahrzeuge und Funkverfahren nach belegten Daten"
+        ]
+      },
+      {
+        "art": "frei",
+        "titel": "Erfunden (Spiel)",
+        "punkte": [
+          "Spielfigur Unteroffizier Horst Wolinski",
+          "Batterie und Funknamen",
+          "genauer Standort der B-Stelle",
+          "Ablauf und Zusammenstellung der Gegner an einem Spielvormittag",
+          "Vergrößerung und Okularbild über das echte Gerät hinaus"
+        ]
+      }
+    ],
+    "haltung_titel": "Erinnern, nicht verklären",
+    "haltung": [
+      "Das Tagebuch zeigt einen Krieg, den Deutschland begonnen hat, aus der Sicht eines Mannes auf der Seite, die ihn führte. Seine Erlebnisse sind die erzählerische Grundlage des Spiels, keine Rechtfertigung.",
+      "Das Spiel zählt keine Abschüsse, zeigt keine Heldenposen und macht niemanden zum Feindbild. Es zeigt Arbeit, Unsicherheit und die Folgen einer Meldung.",
+      "Die Spielfigur ist erfunden. Ich behaupte an keiner Stelle, du könntest seine Erlebnisse nachspielen, oder das Spiel bilde jede Handlung genau nach."
+    ],
+    "einheit_nennen": false,
+    "einheit_text": "Horst Woyciniuk diente 1945 als vorgeschobener Beobachter im Artillerie-Regiment der 32. SS-Freiwilligen-Grenadier-Division „30. Januar“; so steht es auch in den Beschreibungen der Reihe. Die Spielfigur Horst Wolinski ist erfunden und gehört einer erfundenen Heeresbatterie an. Woyciniuk selbst war kein Soldat der Wehrmacht, und das Spiel behauptet das auch nicht."
+  },
+  "claim_geschichte": "Seine Geschichte. Deine Perspektive.",
+  "claim_bruecke": "Du kennst seine Geschichte. Jetzt erlebst du die Schlacht aus der Sicht eines Beobachters.",
+  "pflichtzeile": "Angelehnt an das Tagebuch von Horst Woyciniuk. Spielfigur und Batterie sind erfunden."
+}

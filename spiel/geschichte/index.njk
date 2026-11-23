@@ -1,0 +1,76 @@
+---
+layout: spiel.njk
+permalink: /spiel/geschichte/index.html
+eleventyExcludeFromCollections: true
+eleventyComputed:
+  titel: "Die Geschichte hinter {{ spiel.name }}: das Tagebuch eines Artilleriebeobachters 1945"
+  beschreibung: "Aus der Dokumentarreihe „Tagebuch eines Soldaten“ über Horst Woyciniuk wird ein Spiel: was überliefert ist, was rekonstruiert ist und wo das Spiel frei erzählt."
+kanon: /spiel/geschichte/
+---
+{#- „Die Geschichte hinter dem Spiel“ (Ergänzung 23.11.2026). Daten: spiel.geschichte in _data/spiel.json.
+    YouTube nur per Zwei-Klick (youtube-nocookie), Vorschaubilder lokal. -#}
+{%- set G = spiel.geschichte -%}
+{%- set B = "/assets/spiel/oderland/bild/" -%}
+<main id="inhalt">
+<div class="unterseite-kopf geschichte-kopf"><div class="wrap">
+  <p class="brot"><a href="/spiel/">{{ spiel.name }}</a> › Die Geschichte hinter dem Spiel</p>
+  <h1>{{ G.titel }}</h1>
+  <p class="kurz">{{ G.einleitung }}</p>
+</div></div>
+
+<section class="abschnitt" aria-labelledby="h-drei" style="border-top:0"><div class="wrap einblenden">
+  <div class="drei">
+    {%- for d in G.drei %}<div class="drei-k"><span class="nr">0{{ loop.index }}</span><h2 id="{{ 'h-drei' if loop.first }}">{{ d.titel }}</h2><p>{{ d.text }}</p></div>{% endfor %}
+  </div>
+</div></section>
+
+<section class="abschnitt" aria-labelledby="h-reihe"><div class="wrap einblenden">
+  <p class="lbl">Die Dokumentarreihe</p><h2 id="h-reihe">{{ G.reihe_titel }}</h2>
+  <p class="kurz" style="font-size:19px">{{ G.reihe_text }}</p>
+  <div class="folgen">
+    {%- for f in G.folgen %}
+    <article class="folge">
+      <div class="yt" data-yt="{{ f.id }}"><img src="{{ B }}reihe_{{ f.id }}.jpg" width="640" height="360" loading="lazy" alt="{{ f.titel }}">
+        <button type="button" class="yt-start" aria-label="Video „{{ f.titel }}“ abspielen (lädt YouTube)">&#9654;</button></div>
+      <div class="inn"><span class="nr">{{ f.nr }}</span><h3>{{ f.titel }}</h3><p>{{ f.text }}</p></div>
+    </article>
+    {%- endfor %}
+  </div>
+  <p class="kenn" style="margin-top:12px">Beim Klick auf ein Video lädt YouTube (youtube-nocookie.com). Vorher wird keine Verbindung aufgebaut. <a href="/datenschutz.html#youtube">Datenschutz</a></p>
+</div></section>
+
+<section class="abschnitt" aria-labelledby="h-karte"><div class="wrap zwei einblenden" style="align-items:center">
+  <figure style="margin:0"><img src="{{ B }}reihe_karte.jpg" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:10px" alt="{{ G.karte_alt }}">
+    <figcaption class="kenn" style="margin-top:8px">Dokument · Karte aus der Reihe „Tagebuch eines Soldaten“</figcaption></figure>
+  <div><p class="lbl">Zwei Orte</p><h2 id="h-karte">{{ G.orte_titel }}</h2><p class="kurz" style="font-size:19px">{{ G.orte_text }}</p></div>
+</div></section>
+
+<section class="abschnitt" aria-labelledby="h-matrix"><div class="wrap einblenden">
+  <p class="lbl">Ehrlich getrennt</p><h2 id="h-matrix">Was überliefert ist, was rekonstruiert ist, was das Spiel erfindet</h2>
+  <div class="matrix">
+    {%- for spalte in G.matrix %}
+    <div class="spalte {{ spalte.art }}"><h3>{{ spalte.titel }}</h3><ul>{% for z in spalte.punkte %}<li>{{ z }}</li>{% endfor %}</ul></div>
+    {%- endfor %}
+  </div>
+</div></section>
+
+<section class="abschnitt" aria-labelledby="h-verantwortung"><div class="wrap einblenden" style="max-width:880px">
+  <p class="lbl">Haltung</p><h2 id="h-verantwortung">{{ G.haltung_titel }}</h2>
+  {%- for a in G.haltung %}<p class="kurz" style="font-size:19px">{{ a }}</p>{% endfor %}
+  {%- if G.einheit_nennen %}<p class="kurz" style="font-size:19px">{{ G.einheit_text }}</p>{% endif %}
+</div></section>
+
+<section class="abschnitt"><div class="wrap einblenden" style="text-align:center">
+  <p class="lbl">{{ spiel.claim_geschichte }}</p>
+  <h2>Vom Tagebuch an das Scherenfernrohr</h2>
+  <div class="knopfreihe" style="justify-content:center"><a class="knopf voll" href="/spiel/#teaser">&#9654; Zum Spiel</a><a class="knopf" href="/spiel/#liste">Benachrichtigen lassen</a><a class="knopf" href="/videos.html">Alle Videos des Kanals</a></div>
+  <p class="kenn" style="margin-top:18px">{{ spiel.pflichtzeile }}</p>
+</div></section>
+</main>
+<script>
+// Zwei-Klick: YouTube erst nach Klick laden (wie fuehrungen.html)
+document.querySelectorAll('.yt').forEach(function(r){r.querySelector('button').addEventListener('click',function(){
+  var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/'+r.dataset.yt+'?autoplay=1&rel=0&playsinline=1';
+  f.title=r.querySelector('img').alt;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';
+  r.innerHTML='';r.appendChild(f);});});
+</script>

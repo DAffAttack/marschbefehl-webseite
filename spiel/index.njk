@@ -1,0 +1,152 @@
+---
+layout: spiel.njk
+permalink: /spiel/index.html
+eleventyExcludeFromCollections: true
+eleventyComputed:
+  titel: "{{ spiel.name }} – Spiel über die Seelower Höhen 1945 (in Entwicklung)"
+  beschreibung: "{{ spiel.name }}: Als vorgeschobener Beobachter einer Artilleriebatterie an den Seelower Höhen im April 1945 suchen, erkennen, melden. Historische Simulation in Entwicklung, von Zeitreise Seelower Höhen."
+kanon: /spiel/
+---
+{#- Landingpage des Spiels. Abschnitte je Kampagnenphase (A Geheimnis … F Nachvermarktung), Daten aus _data/spiel.json.
+    Bildpfade: /assets/spiel/oderland/bild/<id>_<1600|800>.jpg (aus ODERLAND_Kampagne/werkzeug/web_medien.py). -#}
+{%- set P = "ABCDEF".indexOf(spiel.phase) -%}
+{%- set B = "/assets/spiel/oderland/bild/" -%}
+{%- set V = "/assets/spiel/oderland/video/" -%}
+<main id="inhalt">
+<section class="held" aria-label="{{ spiel.name }}">
+  <video autoplay muted loop playsinline preload="metadata" poster="{{ V }}hero.jpg" aria-hidden="true"><source src="{{ V }}hero.mp4" type="video/mp4"></video>
+  <div class="held-inhalt"><div class="wrap">
+    <p class="lbl">{{ "In Entwicklung" if P < 4 else "Jetzt erhältlich" }}</p>
+    <h1 style="margin:0"><img class="logo" src="/assets/spiel/oderland/logo_web.png" width="900" height="306" alt="{{ spiel.name }} – {{ spiel.untertitel }}"></h1>
+    <p class="claim">{{ spiel.claim }}</p>
+    <div class="knopfreihe">
+      <a class="knopf voll" href="#teaser">&#9654; Teaser ansehen</a>
+      <a class="knopf" href="#liste">{{ "Benachrichtigen lassen" if not spiel.steam_url else "Auf die Steam-Wunschliste" }}</a>
+    </div>
+  </div></div>
+  <span class="kenn">{{ spiel.kennzeichnung }}</span>
+</section>
+
+<section class="abschnitt" aria-labelledby="h-kurz"><div class="wrap einblenden">
+  <p class="lbl" id="h-kurz">{{ spiel.untertitel }}</p>
+  <p class="kurz">{{ spiel.kurz if P >= 1 else "Ein Fernrohr. Eine Höhenkante. Das ganze Oderbruch vor dir. Mehr verrate ich noch nicht." }}</p>
+  {%- if P >= 1 %}
+  <div class="kern">
+    {%- for k in spiel.kern %}<div title="{{ k.tip }}"><b>{{ k.zahl }}</b><span>{{ k.text }}</span></div>{% endfor %}
+  </div>
+  {%- endif %}
+</div></section>
+
+{%- if P >= 1 and spiel.geschichte %}
+<section class="abschnitt" aria-labelledby="h-geschichte"><div class="wrap zwei einblenden" style="align-items:center">
+  <a href="/spiel/geschichte/" style="display:block"><img src="{{ B }}reihe_karte.jpg" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:10px" alt="{{ spiel.geschichte.karte_alt }}"></a>
+  <div><p class="lbl">Die Geschichte hinter dem Spiel</p><h2 id="h-geschichte">{{ spiel.claim_geschichte }}</h2>
+    <p class="kurz" style="font-size:19px">{{ spiel.geschichte.kurz }}</p>
+    <div class="knopfreihe"><a class="knopf voll" href="/spiel/geschichte/">Die Geschichte</a><a class="knopf" href="/spiel/geschichte/#h-reihe">Die 8 Folgen</a></div>
+    <p class="kenn" style="margin-top:14px">{{ spiel.pflichtzeile }}</p></div>
+</div></section>
+{%- endif %}
+
+<section class="abschnitt" id="teaser" aria-labelledby="h-teaser"><div class="wrap einblenden">
+  <p class="lbl">Teaser</p><h2 id="h-teaser">Im Fernrohr</h2>
+  <div class="kino"><video id="kino" controls preload="none" playsinline poster="{{ V }}{{ 'a01_ankuendigung' if P >= 1 else 't01_geheimnis' }}.jpg">
+    <source src="{{ V }}{{ 'a01_ankuendigung' if P >= 1 else 't01_geheimnis' }}.mp4" type="video/mp4"></video></div>
+  <div class="teaserwahl" role="group" aria-label="Video wählen">
+    {%- set vids = [["a01_ankuendigung","Ankündigung"],["t01_geheimnis","Teaser 01"],["t02_beobachter","Teaser 02"],["t03_oderfront","Teaser 03"]] if P >= 1 else [["t01_geheimnis","Teaser 01"]] %}
+    {%- for v in vids %}<button type="button" data-v="{{ v[0] }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ v[1] }}</button>{% endfor %}
+  </div>
+  <p class="kenn" style="margin-top:12px">Kamerafahrten über Standbilder aus dem Spiel · früher Entwicklungsstand · noch kein Gameplay-Video</p>
+</div></section>
+
+{%- if P >= 1 %}
+<section class="abschnitt" aria-labelledby="h-mech"><div class="wrap einblenden">
+  <p class="lbl">So spielst du</p><h2 id="h-mech">Vier Schritte, eine Meldung</h2>
+  <div class="mech">
+    {%- for m in spiel.mechaniken %}
+    <article><img src="{{ B }}{{ m.bild }}_800.jpg" width="800" height="450" loading="lazy" alt="{{ spiel.bildtitel[m.bild] }}">
+      <div class="inn"><span class="nr">0{{ loop.index }}</span><h3>{{ m.titel }}</h3><p>{{ m.text }}</p></div></article>
+    {%- endfor %}
+  </div>
+</div></section>
+
+<section class="abschnitt" aria-labelledby="h-orte"><div class="wrap einblenden">
+  <p class="lbl">Schauplätze</p><h2 id="h-orte">Das Bruch unter dir</h2>
+  <div class="orte">
+    {%- for o in spiel.orte %}
+    <a class="ort" href="/spiel/schauplaetze/#{{ o.id }}"><img src="{{ B }}{{ o.bild }}_800.jpg" width="800" height="450" loading="lazy" alt="{{ o.name }}: {{ spiel.bildtitel[o.bild] }}">
+      <div class="inn"><h3>{{ o.name }}</h3><p>{{ o.text }}</p></div></a>
+    {%- endfor %}
+  </div>
+</div></section>
+
+<section class="abschnitt" aria-labelledby="h-galerie"><div class="wrap einblenden">
+  <p class="lbl">Bilder</p><h2 id="h-galerie">Aus dem Spiel</h2>
+  <div class="galerie">
+    {%- for g in spiel.galerie %}<button type="button" data-gross="{{ B }}{{ g }}_1600.jpg" data-titel="{{ spiel.bildtitel[g] }}"><img src="{{ B }}{{ g }}_800.jpg" width="800" height="450" loading="lazy" alt="{{ spiel.bildtitel[g] }}"></button>{% endfor %}
+  </div>
+  <p class="kenn" style="margin-top:12px">{{ spiel.kennzeichnung }}</p>
+  <dialog class="gross" id="gross"><button type="button" aria-label="Schließen" onclick="this.closest('dialog').close()">×</button><img alt=""><p><span id="gross-titel"></span><span class="kenn">{{ spiel.kennzeichnung }}</span></p></dialog>
+</div></section>
+
+<section class="abschnitt" aria-labelledby="h-journal"><div class="wrap einblenden zwei">
+  <div><p class="lbl">Entwicklerjournal</p><h2 id="h-journal">Aus der Werkstatt</h2>
+    {%- if spiel.journal.length %}{% for j in spiel.journal | reverse %}{% if loop.index <= 3 %}<div class="eintrag"><time>{{ j.datum }}</time><h3>{{ j.titel }}</h3><p>{{ j.kurz }}</p></div>{% endif %}{% endfor %}
+    {%- else %}<p class="leer">Der erste Eintrag erscheint mit der offiziellen Ankündigung.</p>{% endif %}
+    <p><a class="knopf" href="/spiel/journal/">Zum Journal</a></p></div>
+  <div><p class="lbl">Neuigkeiten</p><h2>Stand der Dinge</h2>
+    {%- if spiel.neuigkeiten.length %}{% for n in spiel.neuigkeiten | reverse %}{% if loop.index <= 4 %}<div class="eintrag"><time>{{ n.datum }}</time><h3>{{ n.titel }}</h3><p>{{ n.text }}</p></div>{% endif %}{% endfor %}
+    {%- else %}<p class="leer">Noch keine Neuigkeiten. Wer sich einträgt, erfährt es zuerst.</p>{% endif %}</div>
+</div></section>
+{%- endif %}
+
+<section class="abschnitt" id="liste" aria-labelledby="h-liste"><div class="wrap einblenden">
+  <div class="liste">
+    <p class="lbl">{{ "Kaufen" if P >= 4 else "Interessentenliste" }}</p>
+    <h2 id="h-liste" style="font-size:clamp(30px,4vw,44px)">{{ "Jetzt erhältlich" if P >= 4 else "Als Erster erfahren, wenn es losgeht" }}</h2>
+    {%- if P >= 4 and spiel.kauf_url %}
+      <div class="kauf"><a class="knopf voll" href="{{ spiel.kauf_url }}">Kaufen</a>{% if spiel.steam_url %}<a class="knopf" href="{{ spiel.steam_url }}" rel="noopener">Auf Steam</a>{% endif %}</div>
+    {%- else %}
+      <p style="color:var(--nebel)">Eine Mail, wenn es etwas Wichtiges gibt: Ankündigung, Testphase, Start. Kein Werbe-Rauschen. Abmelden mit einem Klick.</p>
+      <form id="listeForm" novalidate>
+        <label for="lmail" class="lbl" style="color:var(--nebel)">E-Mail-Adresse</label>
+        <input type="email" id="lmail" name="email" autocomplete="email" required {{ "disabled" if not spiel.liste_offen }}>
+        <input class="hp" type="text" name="firma" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <label class="ein"><input type="checkbox" name="einwilligung" required {{ "disabled" if not spiel.liste_offen }}> <span>Ich möchte per E-Mail Neuigkeiten zum Spiel bekommen. Meine Adresse wird nur dafür genutzt und nach der Abmeldung gelöscht. Details in der <a href="/datenschutz.html#spiel-liste">Datenschutzerklärung</a>.</span></label>
+        <button class="knopf voll" type="submit" {{ "disabled" if not spiel.liste_offen }}>{{ "Eintragen" if spiel.liste_offen else "Öffnet mit der Ankündigung" }}</button>
+        <p class="meldung" id="lmeldung" role="status" aria-live="polite"></p>
+      </form>
+      <div class="kauf"><span class="lbl" style="color:var(--grau)">Später</span>
+        {%- if spiel.steam_url %}<a class="knopf" href="{{ spiel.steam_url }}" rel="noopener">Steam-Wunschliste</a>{% else %}<span class="knopf" aria-disabled="true" title="Die Steam-Seite gibt es noch nicht.">Steam-Wunschliste folgt</span>{% endif %}
+      </div>
+    {%- endif %}
+  </div>
+  <div class="sozial">{% for s in spiel.social %}<a class="knopf" href="{{ s.url }}" rel="noopener">{{ s.name }}</a>{% endfor %}</div>
+</div></section>
+
+{%- if P >= 1 %}
+<section class="abschnitt faq" aria-labelledby="h-faq"><div class="wrap einblenden">
+  <p class="lbl">Fragen</p><h2 id="h-faq">Kurz beantwortet</h2>
+  {%- for q in spiel.faq %}{% if loop.index <= 5 %}<details><summary>{{ q.f }}</summary><p>{{ q.a }}</p></details>{% endif %}{% endfor %}
+  <p style="margin-top:22px"><a class="knopf" href="/spiel/faq/">Alle Fragen</a></p>
+</div></section>
+{%- endif %}
+</main>
+<script>
+(function(){
+  var kino=document.getElementById('kino');
+  document.querySelectorAll('.teaserwahl button').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('.teaserwahl button').forEach(function(x){x.setAttribute('aria-pressed','false')});
+    b.setAttribute('aria-pressed','true');
+    kino.poster='{{ V }}'+b.dataset.v+'.jpg';kino.src='{{ V }}'+b.dataset.v+'.mp4';kino.play();});});
+  var d=document.getElementById('gross');
+  if(d)document.querySelectorAll('[data-gross]').forEach(function(b){b.addEventListener('click',function(){d.querySelector('img').src=b.dataset.gross;d.querySelector('img').alt=b.dataset.titel;document.getElementById('gross-titel').textContent=b.dataset.titel;d.showModal();});});
+  if(d)d.addEventListener('click',function(e){if(e.target===d)d.close();});
+  var f=document.getElementById('listeForm');
+  if(f)f.addEventListener('submit',function(e){e.preventDefault();var m=document.getElementById('lmeldung');
+    if(!f.einwilligung.checked){m.textContent='Bitte die Einwilligung ankreuzen.';return;}
+    m.textContent='Einen Moment …';
+    fetch('/.netlify/functions/spiel-liste',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.email.value,einwilligung:true,firma:f.firma.value,quelle:'spiel'})})
+      .then(function(r){return r.json()}).then(function(j){m.textContent=j.ok?(j.schon?'Du stehst schon auf der Liste.':'Fast geschafft: Bitte den Link in der Mail bestätigen.'):(j.error||'Das hat nicht geklappt.');if(j.ok)f.reset();})
+      .catch(function(){m.textContent='Keine Verbindung. Bitte später noch einmal.';});});
+})();
+</script>

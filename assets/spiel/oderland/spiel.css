@@ -1,0 +1,151 @@
+/* Spielbereich /spiel/ — eigener, dunkler Auftritt innerhalb von marschbefehl.com (ODERLAND-Kampagne 23.11.2026).
+   Kopfleiste und Fußzeile bleiben die der Website. Schrift D-DIN (SIL OFL) wie die Spielkonsole. */
+@font-face{font-family:"DDINC";src:url(schrift/D-DINCondensed-Bold.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:"DDIN";src:url(schrift/D-DIN.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"DDIN";src:url(schrift/D-DIN-Bold.woff) format("woff");font-weight:700;font-display:swap}
+:root{--nacht:#0b0d0e;--graphit:#15191b;--tief:#101314;--linie:#262c2f;--nebel:#c9cbc4;--knochen:#ece7da;--grau:#9aa0a2;--bern:#f0a83a;--glut:#d9662b;--feld:#6f7466;--max:1240px}
+body.spiel{margin:0;background:var(--nacht);color:var(--knochen);font:17px/1.6 "DDIN",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.spiel *{box-sizing:border-box}
+.spiel main a,.spiel footer a{color:inherit}
+.spiel :focus-visible{outline:2px solid var(--bern);outline-offset:3px}
+.spiel .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+.spiel h1,.spiel h2,.spiel h3,.spiel .marke,.spiel .knopf,.spiel .lbl{font-family:"DDINC","DDIN",sans-serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.spiel .lbl{font-family:"DDIN";font-size:12.5px;letter-spacing:.26em;color:var(--bern)}
+.spiel h2{font-size:clamp(34px,5vw,58px);line-height:1;margin:.3em 0 .4em}
+.spiel p{margin:0 0 1em}
+.vorschau-band{background:var(--bern);color:#14110a;font:700 12px/1 "DDIN";letter-spacing:.2em;text-align:center;padding:9px 12px;text-transform:uppercase}
+
+/* Held */
+.held{position:relative;min-height:min(92vh,900px);display:flex;align-items:flex-end;overflow:hidden;isolation:isolate}
+.held video,.held .held-bild{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.held::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(11,13,14,.15) 0%,rgba(11,13,14,.05) 40%,rgba(11,13,14,.92) 88%,var(--nacht) 100%)}
+.held-inhalt{width:100%;padding:0 0 64px}
+.held .logo{width:min(720px,88vw);height:auto;display:block}
+.held .claim{font:700 clamp(18px,2.2vw,26px)/1.3 "DDIN";letter-spacing:.04em;margin:22px 0 28px;max-width:680px}
+.knopfreihe{display:flex;gap:12px;flex-wrap:wrap}
+.knopf{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 24px;border-radius:6px;border:1px solid var(--bern);color:var(--bern)!important;text-decoration:none;font-size:17px;background:transparent;cursor:pointer}
+.knopf.voll{background:var(--bern);color:#14110a!important}
+.knopf:hover{filter:brightness(1.12)}
+.knopf[aria-disabled=true],.knopf:disabled{opacity:.45;cursor:not-allowed}
+.kenn{font:12px/1.3 "DDIN";letter-spacing:.14em;text-transform:uppercase;color:rgba(236,231,218,.6)}
+.held .kenn{position:absolute;right:20px;bottom:16px;left:20px;text-align:right}
+
+/* Abschnitte */
+section.abschnitt{padding:96px 0;border-top:1px solid var(--linie)}
+.kurz{font-size:clamp(20px,2.3vw,27px);line-height:1.45;max-width:860px;color:var(--knochen)}
+.kern{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--linie);border:1px solid var(--linie);border-radius:10px;overflow:hidden;margin-top:48px}
+.kern div{background:var(--graphit);padding:26px 22px;cursor:help}
+.kern b{display:block;font:700 54px/1 "DDINC";color:var(--bern);margin-bottom:8px}
+.kern span{color:var(--nebel);font-size:15px}
+@media(max-width:860px){.kern{grid-template-columns:repeat(2,1fr)}}
+
+/* Teaser */
+.kino{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--linie)}
+.kino video{width:100%;height:100%;display:block}
+.teaserwahl{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.teaserwahl button{font:700 13px/1 "DDIN";letter-spacing:.16em;text-transform:uppercase;color:var(--nebel);background:var(--tief);border:1px solid var(--linie);border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer}
+.teaserwahl button[aria-pressed=true]{border-color:var(--bern);color:var(--bern)}
+
+/* Mechanik */
+.mech{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:40px}
+.mech article{background:var(--graphit);border:1px solid var(--linie);border-radius:10px;overflow:hidden}
+.mech img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;display:block}
+.mech .inn{padding:18px 20px 22px}
+.mech h3{font-size:30px;margin:0 0 6px;color:var(--knochen)}
+.mech .nr{font:700 12px "DDIN";letter-spacing:.2em;color:var(--bern)}
+.mech p{color:var(--nebel);font-size:15.5px;margin:0}
+@media(max-width:1000px){.mech{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.mech{grid-template-columns:1fr}}
+
+/* Orte */
+.orte{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
+.ort{position:relative;border-radius:10px;overflow:hidden;min-height:300px;display:flex;align-items:flex-end;isolation:isolate;text-decoration:none}
+.ort img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .8s ease}
+.ort::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 35%,rgba(11,13,14,.92))}
+.ort:hover img{transform:scale(1.04)}
+.ort .inn{padding:20px 22px}
+.ort h3{font-size:34px;margin:0 0 4px}
+.ort p{margin:0;color:var(--nebel);font-size:15px}
+@media(max-width:900px){.orte{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.orte{grid-template-columns:1fr}}
+
+/* Galerie */
+.galerie{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:40px}
+.galerie button{padding:0;border:0;background:none;cursor:zoom-in;border-radius:6px;overflow:hidden;aspect-ratio:16/9}
+.galerie img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .2s}
+.galerie button:hover img{opacity:.8}
+@media(max-width:860px){.galerie{grid-template-columns:repeat(2,1fr)}}
+dialog.gross{background:#000;border:0;padding:0;max-width:96vw;max-height:94vh;color:var(--knochen)}
+dialog.gross::backdrop{background:rgba(0,0,0,.88)}
+dialog.gross img{display:block;max-width:96vw;max-height:86vh}
+dialog.gross p{margin:0;padding:10px 14px;font-size:14px;display:flex;justify-content:space-between;gap:20px}
+dialog.gross button{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:22px;cursor:pointer}
+
+/* Journal, Neuigkeiten */
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media(max-width:860px){.zwei{grid-template-columns:1fr}}
+.leer{border:1px dashed var(--linie);border-radius:10px;padding:26px;color:var(--grau)}
+.eintrag{border-bottom:1px solid var(--linie);padding:16px 0}
+.eintrag time{font:700 12px "DDIN";letter-spacing:.18em;color:var(--bern)}
+.eintrag h3{font-size:26px;margin:4px 0}
+
+/* Liste, Kauf */
+.liste{background:var(--graphit);border:1px solid var(--linie);border-radius:12px;padding:34px;max-width:760px}
+.liste form{display:grid;gap:14px;margin-top:18px}
+.liste input[type=email]{min-height:52px;border-radius:6px;border:1px solid #39424a;background:var(--tief);color:var(--knochen);font:17px "DDIN";padding:0 16px}
+.liste label.ein{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:var(--nebel)}
+.liste label.ein input{margin-top:4px;width:18px;height:18px;accent-color:var(--bern)}
+.liste .meldung{min-height:1.4em;font-size:15px}
+.liste .hp{position:absolute;left:-9999px}
+.kauf{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:20px}
+
+/* FAQ */
+.faq details{border-bottom:1px solid var(--linie);padding:18px 0}
+.faq summary{cursor:pointer;font:700 21px/1.3 "DDIN";list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::after{content:"+";color:var(--bern);font-size:26px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq details p{color:var(--nebel);margin:12px 0 0;max-width:820px}
+
+/* Sozial + Fuß */
+.sozial{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.unterseite-kopf{padding:120px 0 40px;background:linear-gradient(180deg,#121618,var(--nacht))}
+.unterseite-kopf h1{font-size:clamp(40px,6vw,76px);margin:.2em 0 .2em;line-height:1}
+.brot{font-size:14px;color:var(--grau)}
+.brot a{color:var(--nebel)}
+
+/* sanftes Einblenden; aus bei reduzierter Bewegung */
+.einblenden{opacity:0;transform:translateY(18px);transition:opacity .9s ease,transform .9s ease}
+.einblenden.da{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.einblenden{opacity:1;transform:none;transition:none}.ort img{transition:none}.held video{display:none}}
+
+/* Website-Grundstile (nav.css) für <main> im Spielbereich aufheben */
+body.spiel main{background:transparent;max-width:none;margin:0;padding:0;box-shadow:none;border:0;border-radius:0}
+body.spiel footer{margin-top:0}
+body.spiel #netz-hintergrund{display:none}
+
+/* Die Geschichte hinter dem Spiel (/spiel/geschichte/, 23.11.2026) */
+.geschichte-kopf{background:linear-gradient(180deg,#1a1712,var(--nacht))}
+.drei{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.drei-k{background:var(--graphit);border:1px solid var(--linie);border-radius:10px;padding:24px}
+.drei-k .nr,.folge .nr{font:700 12px "DDIN";letter-spacing:.2em;color:var(--bern)}
+.drei-k h2{font-size:30px;margin:6px 0 8px}
+.drei-k p{color:var(--nebel);margin:0}
+@media(max-width:860px){.drei{grid-template-columns:1fr}}
+.folgen{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
+@media(max-width:1000px){.folgen{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.folgen{grid-template-columns:1fr}}
+.folge{background:var(--graphit);border:1px solid var(--linie);border-radius:10px;overflow:hidden}
+.folge .inn{padding:12px 14px 16px}
+.folge h3{font-size:21px;margin:4px 0 6px;text-transform:none;letter-spacing:.01em}
+.folge p{color:var(--nebel);font-size:14.5px;margin:0}
+.yt{position:relative;aspect-ratio:16/9;background:#000}
+.yt img,.yt iframe{width:100%;height:100%;object-fit:cover;display:block;border:0}
+.yt-start{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;border:2px solid var(--knochen);background:rgba(11,13,14,.6);color:var(--knochen);font-size:22px;cursor:pointer}
+.yt-start:hover{background:var(--bern);color:#14110a;border-color:var(--bern)}
+.matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
+@media(max-width:860px){.matrix{grid-template-columns:1fr}}
+.matrix .spalte{border-radius:10px;padding:22px;border:1px solid var(--linie);background:var(--graphit)}
+.matrix .spalte h3{font-size:24px;margin:0 0 10px}
+.matrix .belegt{border-top:4px solid #e9e2cf}.matrix .rekonstruiert{border-top:4px solid var(--bern)}.matrix .frei{border-top:4px solid var(--feld)}
+.matrix ul{margin:0;padding-left:18px;color:var(--nebel)}
+.matrix li{margin:6px 0}

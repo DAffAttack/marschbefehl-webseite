@@ -24,6 +24,7 @@
     {href:'/unterstuetzen.html',label:'Unterstützen'},
     {href:'/karte.html',        label:'Karte'},
     {href:'/fuehrungen.html',   label:'Führungen'},
+    {href:'/spiel/',            label:'Spiel', prefix:'/spiel'},
     {href:'/quellen.html',      label:'Literatur'},
     {href:'/kooperationen.html',label:'Kooperationen'},
     {href:'/kontakt.html',      label:'Kontakt'}

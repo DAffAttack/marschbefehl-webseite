@@ -1,0 +1,24 @@
+---
+layout: spiel.njk
+permalink: /spiel/journal/index.html
+eleventyExcludeFromCollections: true
+eleventyComputed:
+  titel: "Entwicklerjournal – {{ spiel.name }}"
+  beschreibung: "Einblicke in die Entwicklung von {{ spiel.name }}: Gelände, Scherenfernrohr, Funk und Feuerleitung, aus der Werkstatt berichtet."
+kanon: /spiel/journal/
+---
+<main id="inhalt">
+<div class="unterseite-kopf"><div class="wrap">
+  <p class="brot"><a href="/spiel/">{{ spiel.name }}</a> › Entwicklerjournal</p>
+  <h1>Entwicklerjournal</h1><p class="kurz">Was an {{ spiel.name }} gerade entsteht, ohne Versprechen und ohne Termine.</p>
+</div></div>
+<section class="abschnitt" style="border-top:0;padding-top:20px"><div class="wrap" style="max-width:860px">
+  {%- if spiel.journal.length %}
+    {%- for j in spiel.journal | reverse %}
+    <article class="eintrag" id="{{ j.id }}"><time>{{ j.datum }}</time><h2 style="font-size:36px">{{ j.titel }}</h2>
+      {%- if j.bild %}<img src="/assets/spiel/oderland/bild/{{ j.bild }}_1600.jpg" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:8px;margin:8px 0 14px" alt="{{ spiel.bildtitel[j.bild] }}">{% endif %}
+      {%- for absatz in j.text %}<p>{{ absatz }}</p>{% endfor %}</article>
+    {%- endfor %}
+  {%- else %}<p class="leer">Der erste Eintrag erscheint mit der offiziellen Ankündigung.</p>{% endif %}
+</div></section>
+</main>

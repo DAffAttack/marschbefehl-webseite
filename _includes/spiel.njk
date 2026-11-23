@@ -1,0 +1,43 @@
+{#- Rahmen des Spielbereichs (/spiel/…). Seiten setzen: titel, beschreibung, kanon, (og_bild), (schema). -#}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ titel }}</title>
+<meta name="description" content="{{ beschreibung }}">
+<link rel="canonical" href="https://marschbefehl.com{{ kanon }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zeitreise Seelower Höhen">
+<meta property="og:title" content="{{ titel }}">
+<meta property="og:description" content="{{ beschreibung }}">
+<meta property="og:url" content="https://marschbefehl.com{{ kanon }}">
+<meta property="og:image" content="https://marschbefehl.com/assets/spiel/oderland/bild/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0d0e">
+{%- if spiel.vorschau or noindex %}<meta name="robots" content="noindex, nofollow">{% endif %}
+<link rel="preload" href="/assets/spiel/oderland/schrift/D-DINCondensed-Bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/assets/nav.css">
+<link rel="stylesheet" href="/assets/spiel/oderland/spiel.css">
+<script defer src="/assets/site-chrome.js"></script>
+{%- if schema %}<script type="application/ld+json">{{ schema | safe }}</script>{% endif %}
+</head>
+<body class="spiel">
+{%- if spiel.vorschau %}<div class="vorschau-band" role="note">Vorschau · nicht veröffentlicht · Phase {{ spiel.phase }}</div>{% endif %}
+<header id="site-header"></header>
+{{ content | safe }}
+<footer style="background:#0b0d0e;color:#9aa0a2;border-top:1px solid #262c2f">
+  <div>&copy; 2026 Zeitreise Seelower Höhen · {{ spiel.name }} ist in Entwicklung</div>
+  <div style="margin-top:10px;">
+    <a href="/spiel/">{{ spiel.name }}</a> &nbsp;·&nbsp; <a href="/spiel/geschichte/">Die Geschichte</a> &nbsp;·&nbsp; <a href="/spiel/schauplaetze/">Schauplätze</a> &nbsp;·&nbsp; <a href="/spiel/journal/">Entwicklerjournal</a> &nbsp;·&nbsp; <a href="/spiel/faq/">Fragen</a> &nbsp;·&nbsp; <a href="/impressum.html">Impressum</a> &nbsp;·&nbsp; <a href="/datenschutz.html">Datenschutz</a>
+  </div>
+</footer>
+<script>
+// Reichweitenmessung GoatCounter wie auf den übrigen Seiten (ohne Cookies, Datenschutz Abschnitt 3); nur auf der echten Domain
+(function(){ if(!/(^|\.)marschbefehl\.com$/.test(location.hostname)) return; var s=document.createElement('script'); s.async=true; s.src='//gc.zgo.at/count.js'; s.setAttribute('data-goatcounter','https://marschbefehl.goatcounter.com/count'); document.body.appendChild(s); })();
+// sanftes Einblenden beim Scrollen
+(function(){var e=document.querySelectorAll('.einblenden');if(!('IntersectionObserver' in window)){e.forEach(function(x){x.classList.add('da')});return}
+var o=new IntersectionObserver(function(l){l.forEach(function(x){if(x.isIntersecting){x.target.classList.add('da');o.unobserve(x.target)}})},{rootMargin:'0px 0px -8% 0px'});e.forEach(function(x){o.observe(x)})})();
+</script>
+</body>
+</html>

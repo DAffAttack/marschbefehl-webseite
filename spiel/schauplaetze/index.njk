@@ -1,0 +1,23 @@
+---
+layout: spiel.njk
+permalink: /spiel/schauplaetze/index.html
+eleventyExcludeFromCollections: true
+eleventyComputed:
+  titel: "Schauplätze in {{ spiel.name }}: Seelow, Werbig, Reichsstraße 1, Oderbruch"
+  beschreibung: "Die Orte des Spiels {{ spiel.name }}: Seelower Höhen, Oderbruch, Werbig, Golzow und die Reichsstraße 1, nach echten Höhendaten und Luftbildern gebaut."
+kanon: /spiel/schauplaetze/
+---
+{%- set B = "/assets/spiel/oderland/bild/" -%}
+<main id="inhalt">
+<div class="unterseite-kopf"><div class="wrap">
+  <p class="brot"><a href="/spiel/">{{ spiel.name }}</a> › Schauplätze</p>
+  <h1>Schauplätze</h1><p class="kurz">Von der Höhenkante bei Seelow reicht der Blick bis zur Oder. Das Gelände ist nach echten Höhendaten gebaut, Felder, Wege und Wald nach Luftbildern aus der Zeit kurz nach dem Krieg.</p>
+</div></div>
+{%- for o in spiel.orte %}
+<section class="abschnitt" id="{{ o.id }}"><div class="wrap zwei einblenden" style="align-items:center">
+  <img src="{{ B }}{{ o.bild }}_1600.jpg" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:10px" alt="{{ o.name }}: {{ spiel.bildtitel[o.bild] }}">
+  <div><p class="lbl">0{{ loop.index }}</p><h2>{{ o.name }}</h2><p class="kurz" style="font-size:20px">{{ o.text }}</p><p class="kenn">{{ spiel.kennzeichnung }}</p></div>
+</div></section>
+{%- endfor %}
+<section class="abschnitt"><div class="wrap"><p>Mehr zur Geschichte dieser Orte: <a href="/artikel/">Artikel</a> · <a href="/karte.html">Karte</a> · <a href="/fuehrungen.html">Führungen vor Ort</a></p></div></section>
+</main>

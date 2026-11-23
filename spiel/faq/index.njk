@@ -1,0 +1,20 @@
+---
+layout: spiel.njk
+permalink: /spiel/faq/index.html
+eleventyExcludeFromCollections: true
+eleventyComputed:
+  titel: "Fragen zu {{ spiel.name }} – Spiel über die Seelower Höhen 1945"
+  beschreibung: "Erscheinungstermin, Plattform, Echtheit der Bilder, Gelände, Kanal: die wichtigsten Fragen zu {{ spiel.name }} kurz beantwortet."
+kanon: /spiel/faq/
+---
+<main id="inhalt">
+<div class="unterseite-kopf"><div class="wrap">
+  <p class="brot"><a href="/spiel/">{{ spiel.name }}</a> › Fragen</p>
+  <h1>Fragen</h1><p class="kurz">Was feststeht, was noch nicht.</p>
+</div></div>
+<section class="abschnitt faq" style="border-top:0;padding-top:20px"><div class="wrap">
+  {%- for q in spiel.faq %}<details {{ "open" if loop.first }}><summary>{{ q.f }}</summary><p>{{ q.a }}</p></details>{% endfor %}
+  <p style="margin-top:28px"><a class="knopf voll" href="/spiel/#liste">Benachrichtigen lassen</a></p>
+</div></section>
+</main>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{% for q in spiel.faq %}{"@type":"Question","name":{{ q.f | dump | safe }},"acceptedAnswer":{"@type":"Answer","text":{{ q.a | dump | safe }}}}{{ "," if not loop.last }}{% endfor %}]}</script>
