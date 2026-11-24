@@ -1,6 +1,6 @@
 {
-  "_hinweis": "Spielbereich /spiel/ (ODERLAND-Kampagne 23.11.2026). Name und Phase kommen aus der Kampagne (E:/KI_Hauptordner/ODERLAND_Kampagne/daten/marke.json + kampagne.json, übertragen durch werkzeug/web_medien.py). Phase steuert, welche Abschnitte gebaut werden. Nichts davon ist veröffentlicht, solange der Branch spiel-oderland nicht gemergt ist.",
-  "name": "ODERLAND",
+  "_hinweis": "Spielbereich /spiel/ (ODERFRONT-Kampagne 23.11.2026). Name und Phase kommen aus der Kampagne (E:/KI_Hauptordner/ODERLAND_Kampagne/daten/marke.json + kampagne.json, übertragen durch werkzeug/web_medien.py). Phase steuert, welche Abschnitte gebaut werden. Nichts davon ist veröffentlicht, solange der Branch spiel-oderland nicht gemergt ist.",
+  "name": "ODERFRONT",
   "untertitel": "Seelower Höhen · April 1945",
   "claim": "Wer zuerst sieht, entscheidet.",
   "phase": "B",
@@ -191,7 +191,7 @@
   "geschichte": {
     "titel": "Die Geschichte hinter dem Spiel",
     "einleitung": "Von Februar bis April 1945 schrieb ein Artilleriebeobachter fast jeden Tag auf, was er sah, meldete und erlebte. Aus seinem Tagebuch wurde die Kanal-Reihe „Tagebuch eines Soldaten“. Aus der Reihe wurde die Idee für dieses Spiel.",
-    "kurz": "Die Rolle in ODERLAND ist angelehnt an das Tagebuch von Horst Woyciniuk, das ich in acht Folgen auf dem Kanal erzählt habe. Er beobachtete südlich von Frankfurt (Oder). Das Spiel versetzt dich an die Seelower Höhen.",
+    "kurz": "Die Rolle in ODERFRONT ist angelehnt an das Tagebuch von Horst Woyciniuk, das ich in acht Folgen auf dem Kanal erzählt habe. Er beobachtete südlich von Frankfurt (Oder). Das Spiel versetzt dich an die Seelower Höhen.",
     "drei": [
       {
         "titel": "Eine überlieferte Geschichte",
@@ -303,7 +303,7 @@
       "Die Spielfigur ist erfunden. Ich behaupte an keiner Stelle, du könntest seine Erlebnisse nachspielen, oder das Spiel bilde jede Handlung genau nach."
     ],
     "einheit_nennen": true,
-    "einheit_text": "Horst Woyciniuk diente 1945 als Scharführer und vorgeschobener Beobachter im SS-Artillerie-Regiment 32 der 32. SS-Freiwilligen-Grenadier-Division „30. Januar“. Die Division wurde ab Ende Januar 1945 auf dem SS-Truppenübungsplatz Kurmark bei Lieberose aufgestellt, unter anderem aus Lehrpersonal, Rekruten, Ersatzeinheiten und Wachmannschaften aus Konzentrationslagern, und kämpfte an der Oder südlich von Frankfurt. So erzähle ich es auch in der Reihe. Die Waffen-SS war Teil der SS, die der Internationale Militärgerichtshof in Nürnberg 1946 zur verbrecherischen Organisation erklärte. Das gehört zu dieser Geschichte und wird hier nicht verschwiegen. Die Spielfigur Horst Wolinski ist erfunden und gehört einer erfundenen Batterie des Heeres an. Das Spiel behauptet nicht, Woyciniuk habe in der Wehrmacht gedient."
+    "einheit_text": "Horst Woyciniuk diente 1945 als Scharführer und vorgeschobener Beobachter im SS-Artillerie-Regiment 32 der 32. SS-Freiwilligen-Grenadier-Division „30. Januar“. Die Division wurde ab Ende Januar 1945 auf dem SS-Truppenübungsplatz Kurmark bei Lieberose aufgestellt und kämpfte an der Oder südlich von Frankfurt. Zu einem ihrer Regimenter gehörten auch Wachmannschaften aus Konzentrationslagern. Die Waffen-SS war Teil der SS, die der Internationale Militärgerichtshof in Nürnberg 1946 zur verbrecherischen Organisation erklärte. Das gehört zu dieser Geschichte und wird hier nicht verschwiegen. Die Spielfigur Horst Wolinski ist erfunden und gehört einer erfundenen Batterie des Heeres an. Das Spiel behauptet nicht, Woyciniuk habe in der Wehrmacht gedient."
   },
   "claim_geschichte": "Seine Geschichte. Deine Perspektive.",
   "claim_bruecke": "Du kennst seine Geschichte. Jetzt erlebst du die Schlacht aus der Sicht eines Beobachters.",

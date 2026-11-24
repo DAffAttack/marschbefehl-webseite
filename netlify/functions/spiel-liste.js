@@ -1,4 +1,4 @@
-// Interessentenliste für das Spiel (ODERLAND-Kampagne, 23.11.2026) mit Double-Opt-in.
+// Interessentenliste für das Spiel (ODERFRONT-Kampagne, 23.11.2026) mit Double-Opt-in.
 //
 // POST {email, einwilligung:true, firma:''}   -> öffentlich: Eintrag "wartet", Bestätigungsmail mit Link
 // GET  ?bestaetigen=<token>                   -> Eintrag "bestaetigt", Weiterleitung auf /spiel/danke/

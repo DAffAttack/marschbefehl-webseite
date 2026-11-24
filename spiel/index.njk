@@ -8,16 +8,16 @@ eleventyComputed:
 kanon: /spiel/
 ---
 {#- Landingpage des Spiels. Abschnitte je Kampagnenphase (A Geheimnis … F Nachvermarktung), Daten aus _data/spiel.json.
-    Bildpfade: /assets/spiel/oderland/bild/<id>_<1600|800>.jpg (aus ODERLAND_Kampagne/werkzeug/web_medien.py). -#}
+    Bildpfade: /assets/spiel/oderfront/bild/<id>_<1600|800>.jpg (aus ODERLAND_Kampagne/werkzeug/web_medien.py). -#}
 {%- set P = "ABCDEF".indexOf(spiel.phase) -%}
-{%- set B = "/assets/spiel/oderland/bild/" -%}
-{%- set V = "/assets/spiel/oderland/video/" -%}
+{%- set B = "/assets/spiel/oderfront/bild/" -%}
+{%- set V = "/assets/spiel/oderfront/video/" -%}
 <main id="inhalt">
 <section class="held" aria-label="{{ spiel.name }}">
   <video autoplay muted loop playsinline preload="metadata" poster="{{ V }}hero.jpg" aria-hidden="true"><source src="{{ V }}hero.mp4" type="video/mp4"></video>
   <div class="held-inhalt"><div class="wrap">
     <p class="lbl">{{ "In Entwicklung" if P < 4 else "Jetzt erhältlich" }}</p>
-    <h1 style="margin:0"><img class="logo" src="/assets/spiel/oderland/logo_web.png" width="900" height="306" alt="{{ spiel.name }} – {{ spiel.untertitel }}"></h1>
+    <h1 style="margin:0"><img class="logo" src="/assets/spiel/oderfront/logo_web.png" width="900" height="306" alt="{{ spiel.name }} – {{ spiel.untertitel }}"></h1>
     <p class="claim">{{ spiel.claim }}</p>
     <div class="knopfreihe">
       <a class="knopf voll" href="#teaser">&#9654; Teaser ansehen</a>
