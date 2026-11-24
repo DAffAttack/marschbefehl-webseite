@@ -155,11 +155,11 @@
     },
     {
       "f": "Wie hängt das mit dem Kanal zusammen?",
-      "a": "Die Rolle ist angelehnt an das Tagebuch von Horst Woyciniuk, das ich in der Reihe „Tagebuch eines Soldaten“ erzählt habe. Spielfigur und Batterie sind erfunden. Was überliefert, was rekonstruiert und was erfunden ist, steht auf der Seite „Die Geschichte hinter dem Spiel“."
+      "a": "Du spielst Unteroffizier Horst Wolinski. Die Rolle ist angelehnt an das Tagebuch eines Artilleriebeobachters, das ich in der Reihe „Tagebuch eines Soldaten“ erzählt habe. Spielfigur und Batterie sind erfunden. Was überliefert, was rekonstruiert und was erfunden ist, steht auf der Seite „Die Geschichte hinter dem Spiel“."
     },
     {
-      "f": "Spiele ich Horst Woyciniuk?",
-      "a": "Nein. Du spielst eine erfundene Figur, Unteroffizier Horst Wolinski. Die Rolle ist angelehnt an das Tagebuch, aber das Spiel erzählt nicht seine Erlebnisse nach. Er beobachtete südlich von Frankfurt (Oder), das Spiel liegt an den Seelower Höhen."
+      "f": "Spiele ich den Verfasser des Tagebuchs?",
+      "a": "Nein. Du spielst eine erfundene Figur, Unteroffizier Horst Wolinski. Die Rolle ist angelehnt an das Tagebuch, aber das Spiel erzählt nicht die Erlebnisse des Verfassers nach. Der Verfasser beobachtete südlich von Frankfurt (Oder), das Spiel liegt an den Seelower Höhen."
     },
     {
       "f": "Kann ich mittesten?",
@@ -191,7 +191,7 @@
   "geschichte": {
     "titel": "Die Geschichte hinter dem Spiel",
     "einleitung": "Von Februar bis April 1945 schrieb ein Artilleriebeobachter fast jeden Tag auf, was er sah, meldete und erlebte. Aus seinem Tagebuch wurde die Kanal-Reihe „Tagebuch eines Soldaten“. Aus der Reihe wurde die Idee für dieses Spiel.",
-    "kurz": "Die Rolle in ODERFRONT ist angelehnt an das Tagebuch von Horst Woyciniuk, das ich in acht Folgen auf dem Kanal erzählt habe. Er beobachtete südlich von Frankfurt (Oder). Das Spiel versetzt dich an die Seelower Höhen.",
+    "kurz": "Du spielst Unteroffizier Horst Wolinski, eine erfundene Figur. Die Rolle ist angelehnt an das Tagebuch eines Artilleriebeobachters, das ich in acht Folgen auf dem Kanal erzählt habe. Der Verfasser beobachtete südlich von Frankfurt (Oder). Das Spiel versetzt dich an die Seelower Höhen.",
     "drei": [
       {
         "titel": "Eine überlieferte Geschichte",
@@ -307,5 +307,5 @@
   },
   "claim_geschichte": "Seine Geschichte. Deine Perspektive.",
   "claim_bruecke": "Du kennst seine Geschichte. Jetzt erlebst du die Schlacht aus der Sicht eines Beobachters.",
-  "pflichtzeile": "Angelehnt an das Tagebuch von Horst Woyciniuk. Spielfigur und Batterie sind erfunden."
+  "pflichtzeile": "Angelehnt an das Tagebuch eines Artilleriebeobachters. Spielfigur Horst Wolinski und Batterie sind erfunden."
 }
