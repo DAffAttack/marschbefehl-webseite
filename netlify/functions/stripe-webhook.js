@@ -12,7 +12,9 @@
 // Rückgabe immer 200 nach erfolgreicher Verarbeitung, auch wenn wir das Ereignis nicht
 // brauchen — sonst versucht Stripe es tagelang erneut.
 
-const { withState, protokoll, ereignisSchonVerarbeitet, ereignisMerken, blobsVerbinden, ueberweisungFrist } = require('./_lib/store');
+const { withState, protokoll, ereignisSchonVerarbeitet, ereignisMerken, blobsVerbinden, ueberweisungFrist, belegtPlatz } = require('./_lib/store');
+const { buchungStornieren } = require('./_lib/storno');
+const { mailSenden, kopieAn } = require('./_lib/mail');
 const { webhookEreignisLesen, ueberweisungDetails, WAEHRUNG } = require('./_lib/zahlung');
 const { json, errorResponse } = require('./_lib/http');
 const { nachZahlung } = require('./_lib/nachzahlung');
@@ -48,14 +50,36 @@ function sitzungVerarbeiten(state, ereignis, ueberweisung) {
     }
     if (b.status === 'bezahlt') return { ok: true, hinweis: 'schon bezahlt' };
     const warAbgelaufen = b.status === 'abgelaufen' || b.status === 'storniert';
+    // Platzprüfung bei jeder Zahlung (28.11.2026): Die Stripe-Bezahlseite bleibt 30 Minuten
+    // offen, die Reservierung nur 15. Zahlt jemand danach (oder kommt eine Überweisung nach
+    // der Frist), kann der Platz schon an einen anderen Gast gegangen sein. Gezählt werden
+    // alle anderen Buchungen, die gerade einen Platz belegen; die eigene nicht.
+    const termin = state.termine.find((t) => t.id === b.terminId);
+    if (termin) {
+      const jetzt = Date.now();
+      const belegtAndere = state.buchungen
+        .filter((x) => x.id !== b.id && x.terminId === b.terminId && belegtPlatz(x, jetzt))
+        .reduce((sum, x) => sum + x.personen, 0);
+      const frei = termin.maxPersonen - belegtAndere;
+      if (b.personen > frei) {
+        // Geld ist da, Platz nicht: als bezahlt festhalten (damit storno.js erstatten kann)
+        // und gleich nach dem Speichern automatisch erstatten.
+        const vorher = b.status;
+        b.status = 'bezahlt';
+        b.bezahltAm = new Date().toISOString();
+        b.stripePaymentIntent = typeof sitzung.payment_intent === 'string' ? sitzung.payment_intent : b.stripePaymentIntent;
+        b.ueberbucht = true;
+        protokoll(state, { art: 'zahlung-ueberbucht', buchungId: b.id, nummer: b.nummer, text: `${b.betragCent / 100} €, ${b.personen} Pers., frei waren ${Math.max(0, frei)} (vorher ${vorher}) – wird erstattet` });
+        return { ok: true, hinweis: 'ueberbucht', buchungId: b.id };
+      }
+    }
     b.status = 'bezahlt';
     b.bezahltAm = new Date().toISOString();
     b.stripePaymentIntent = typeof sitzung.payment_intent === 'string' ? sitzung.payment_intent : b.stripePaymentIntent;
     b.zahlungsEmail = sitzung.customer_email || sitzung.customer_details && sitzung.customer_details.email || b.email;
     protokoll(state, { art: warAbgelaufen ? 'zahlung-nach-ablauf' : 'zahlung-eingegangen', buchungId: b.id, nummer: b.nummer, text: `${b.betragCent / 100} €` });
-    // Hinweis: Eine Zahlung nach Ablauf der Reservierung wird trotzdem als bezahlt
-    // gebucht (das Geld ist da). Ob der Platz noch frei ist, zeigt die Verwaltung;
-    // bei Überbuchung erstattet der Nutzer per Storno-Knopf.
+    // Zahlung nach Ablauf der Reservierung: gilt nur, wenn der Platz noch frei war
+    // (Prüfung oben); sonst automatische Erstattung.
     return { ok: true, hinweis: 'bezahlt', buchungId: b.id };
   }
 
@@ -130,6 +154,29 @@ exports.handler = async (event) => {
       } catch (err) {
         console.error('stripe-webhook: Nachbereitung fehlgeschlagen:', err);
         nach = { ok: false, error: String(err && err.message) };
+      }
+    }
+    // Termin war bei Zahlungseingang voll: Geld sofort zurück, Gast bekommt die Storno-Mail
+    // mit Grund, der Betreiber eine kurze Nachricht. Scheitert die Erstattung, bleibt die
+    // Buchung "bezahlt" mit Protokoll (rot in der Verwaltung) – dann von Hand stornieren.
+    if (result.hinweis === 'ueberbucht' && result.buchungId) {
+      try {
+        nach = await buchungStornieren(result.buchungId, {
+          erstatten: true,
+          grund: 'Der Termin war ausgebucht, als Ihre Zahlung einging (die Reservierung war bereits abgelaufen). Wir bitten um Entschuldigung.',
+        });
+      } catch (err) {
+        console.error('stripe-webhook: Erstattung bei Überbuchung fehlgeschlagen:', err);
+        nach = { ok: false, error: String(err && err.message) };
+      }
+      try {
+        const an = kopieAn();
+        if (an) {
+          const zeile = 'Buchung ' + (nach && nach.nummer || result.buchungId) + ': Zahlung kam an, als der Termin schon voll war. ' + (nach && nach.ok ? 'Automatisch erstattet (' + (nach.erstattungId || '') + '), Gast hat die Storno-Mail bekommen.' : 'ERSTATTUNG FEHLGESCHLAGEN – bitte in der Verwaltung von Hand stornieren: ' + (nach && nach.error || ''));
+          await mailSenden({ an, betreff: 'Überbuchung abgefangen: ' + (nach && nach.nummer || ''), text: zeile + '\n', html: '<p>' + zeile.replace(/[<>&]/g, '') + '</p>' });
+        }
+      } catch (err) {
+        console.error('stripe-webhook: Betreiber-Mail Überbuchung fehlgeschlagen:', err.message);
       }
     }
     if (result.hinweis === 'ueberweisung-wartet' && result.buchungId) {

@@ -170,7 +170,8 @@ async function checkoutAnlegen({ buchung, fuehrung, termin, event }) {
         metadata: { buchungId: buchung.id, nummer: buchung.nummer },
       },
       // Stripe erlaubt frühestens 30 Minuten; unsere Reservierung läuft nach 15 Minuten
-      // ab, danach wird die Zahlung im Webhook abgewiesen (Status abgelaufen).
+      // ab. Zahlt jemand danach und der Platz ist inzwischen weg, erstattet der Webhook
+      // automatisch (stripe-webhook.js, Platzprüfung seit 28.11.2026).
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       success_url: erfolgUrl,
       cancel_url: abbruchUrl,

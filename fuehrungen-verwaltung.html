@@ -1282,7 +1282,7 @@
   // ---------- Protokoll ----------
   var PROTOKOLL_TEXT = {
     'buchung-reserviert':'Platz reserviert', 'bezahlsitzung-angelegt':'Bezahlseite geöffnet', 'bezahlsitzung-fehlgeschlagen':'Bezahlseite fehlgeschlagen',
-    'zahlung-eingegangen':'Zahlung eingegangen', 'zahlung-nach-ablauf':'Zahlung nach Ablauf der Reservierung', 'zahlung-betrag-abweichung':'Zahlung mit abweichendem Betrag',
+    'zahlung-eingegangen':'Zahlung eingegangen', 'zahlung-nach-ablauf':'Zahlung nach Ablauf der Reservierung', 'zahlung-ueberbucht':'Zahlung bei vollem Termin (wird erstattet)', 'zahlung-betrag-abweichung':'Zahlung mit abweichendem Betrag',
     'zahlung-ausstehend':'Zahlung ausstehend', 'zahlung-fehlgeschlagen':'Zahlung fehlgeschlagen', 'bezahlsitzung-abgelaufen':'Bezahlsitzung abgelaufen',
     'reservierung-abgelaufen':'Reservierung abgelaufen', 'buchung-storniert':'Storniert', 'rechnung-nummer':'Rechnungsnummer vergeben',
     'mail-bestaetigung':'Bestätigungsmail gesendet', 'mail-bestaetigung-erneut':'Bestätigungsmail erneut gesendet', 'mail-fehlgeschlagen':'Mail fehlgeschlagen',
@@ -1302,7 +1302,7 @@
       if(e.length === 0){ protokollWrap.innerHTML = '<div class="state-note">Noch keine Einträge.</div>'; protokollWrap.style.display = 'block'; return; }
       protokollWrap.innerHTML = '<table class="uebersicht-table" style="font-size:.88rem;"><thead><tr><th>Zeit</th><th>Buchung</th><th>Was</th><th>Details</th></tr></thead><tbody>' +
         e.map(function(x){
-          var warnung = /fehlgeschlagen|abweichung|fremd|ohne-buchung|nach-ablauf/.test(x.art);
+          var warnung = /fehlgeschlagen|abweichung|fremd|ohne-buchung|nach-ablauf|ueberbucht/.test(x.art);
           return '<tr' + (warnung ? ' style="background:#FBE9E5;"' : '') + '><td style="white-space:nowrap;">' + escapeHtml(new Date(x.zeit).toLocaleString('de-DE')) + '</td>' +
             '<td style="font-family:ui-monospace,Consolas,monospace;">' + escapeHtml(x.nummer || '') + '</td>' +
             '<td>' + escapeHtml(PROTOKOLL_TEXT[x.art] || x.art) + '</td>' +
