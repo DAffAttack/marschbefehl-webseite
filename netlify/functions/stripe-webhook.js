@@ -1,4 +1,5 @@
-// Webhook: Stripe meldet hier das Ergebnis einer Bezahlsitzung.
+// Webhook: Stripe meldet hier das Ergebnis einer Bezahlsitzung – und Überweisungsgeld,
+// das keiner offenen Zahlung zugeordnet werden konnte (cash_balance.funds_available).
 //
 // Sicherheit:
 //   - Signatur wird mit STRIPE_WEBHOOK_SECRET geprüft (ungültig -> 400, nichts passiert).
@@ -114,6 +115,65 @@ function sitzungVerarbeiten(state, ereignis, ueberweisung) {
   return { ok: true, hinweis: 'ignoriert' };
 }
 
+// Guthaben ohne Zuordnung (29.11.2026): Überweist ein Gast auf die Stripe-Kontodaten einer
+// schon verfallenen Buchung (Zahlung storniert) oder einen falschen Betrag, kann Stripe das
+// Geld keiner offenen Zahlung zuordnen. Es bleibt als Guthaben am Stripe-Kunden liegen und
+// Stripe meldet "cash_balance.funds_available". Wir buchen dabei nichts um, sondern halten
+// es im Protokoll fest und benachrichtigen den Betreiber (Entscheidung: erstatten oder Platz geben).
+function guthabenVerarbeiten(state, ereignis) {
+  const g = ereignis.data && ereignis.data.object;
+  if (!g || g.object !== 'cash_balance') return { ok: true, hinweis: 'kein Guthaben-Objekt' };
+  const kunde = typeof g.customer === 'string' ? g.customer : (g.customer && g.customer.id) || '';
+  const verfuegbar = g.available && typeof g.available === 'object' ? g.available : {};
+  const cent = Number(verfuegbar[WAEHRUNG] || 0);
+  const andere = Object.keys(verfuegbar).filter((w) => w !== WAEHRUNG && Number(verfuegbar[w]) > 0)
+    .map((w) => (Number(verfuegbar[w]) / 100).toFixed(2) + ' ' + w.toUpperCase());
+  if (!(cent > 0) && !andere.length) return { ok: true, hinweis: 'guthaben-leer' };
+
+  const jetzt = Date.now();
+  const buchungen = kunde ? state.buchungen.filter((x) => x.stripeCustomerId === kunde) : [];
+  const liste = buchungen.map((b) => {
+    const termin = state.termine.find((t) => t.id === b.terminId);
+    let frei = null;
+    if (termin) {
+      const belegt = state.buchungen
+        .filter((x) => x.terminId === b.terminId && belegtPlatz(x, jetzt))
+        .reduce((sum, x) => sum + x.personen, 0);
+      frei = Math.max(0, termin.maxPersonen - belegt);
+    }
+    return { id: b.id, nummer: b.nummer, name: b.name, email: b.email, personen: b.personen, betragCent: b.betragCent, status: b.status, frei };
+  });
+  const wer = liste.length ? liste[0].name + ' (' + liste.map((x) => x.nummer + ' ' + x.status).join(', ') + ')' : 'Kunde ohne Buchung ' + kunde;
+  const betragText = (cent / 100).toFixed(2).replace('.', ',') + ' €' + (andere.length ? ' + ' + andere.join(', ') : '');
+  protokoll(state, {
+    art: 'guthaben-ohne-buchung',
+    buchungId: liste.length ? liste[0].id : undefined,
+    nummer: liste.length ? liste[0].nummer : undefined,
+    text: betragText + ' Guthaben ohne Zuordnung bei Stripe – ' + wer,
+  });
+  return { ok: true, hinweis: 'guthaben', kunde, betragText, liste, livemode: !!ereignis.livemode };
+}
+
+function guthabenMailText(r) {
+  const z = [];
+  z.push('Bei Stripe ist eine Überweisung eingegangen, die keiner offenen Zahlung zugeordnet werden konnte.');
+  z.push('Betrag ohne Zuordnung: ' + r.betragText);
+  z.push('');
+  if (r.liste.length) {
+    z.push('Gast: ' + r.liste[0].name + ' <' + r.liste[0].email + '>');
+    for (const x of r.liste) {
+      z.push('- ' + x.nummer + ': ' + x.personen + ' Pers., ' + (x.betragCent / 100).toFixed(2).replace('.', ',') + ' €, Status „' + x.status + '“' + (x.frei !== null ? ', auf dem Termin derzeit ' + x.frei + ' Plätze frei' : ''));
+    }
+  } else {
+    z.push('Zu diesem Stripe-Kunden gibt es keine Buchung im System.');
+  }
+  z.push('');
+  z.push('Das Geld liegt als Guthaben beim Stripe-Kunden. Im Buchungssystem hat sich nichts geändert.');
+  z.push('Entscheiden: in Stripe erstatten oder dem Gast einen Platz geben (neue Buchung).');
+  z.push('Stripe-Kunde: https://dashboard.stripe.com/' + (r.livemode ? '' : 'test/') + 'customers/' + r.kunde);
+  return z.join('\n');
+}
+
 exports.handler = async (event) => {
   blobsVerbinden(event);
   if (event.httpMethod !== 'POST') return errorResponse(405, 'Nur POST erlaubt.');
@@ -141,6 +201,7 @@ exports.handler = async (event) => {
     const result = await withState((state) => {
       if (ereignisSchonVerarbeitet(state, ereignis.id)) return { ok: true, hinweis: 'schon verarbeitet' };
       ereignisMerken(state, ereignis.id);
+      if (ereignis.type === 'cash_balance.funds_available') return guthabenVerarbeiten(state, ereignis);
       return sitzungVerarbeiten(state, ereignis, ueberweisung);
     }, {
       bestaetigen: (state) => ereignisSchonVerarbeitet(state, ereignis.id),
@@ -177,6 +238,25 @@ exports.handler = async (event) => {
         }
       } catch (err) {
         console.error('stripe-webhook: Betreiber-Mail Überbuchung fehlgeschlagen:', err.message);
+      }
+    }
+    if (result.hinweis === 'guthaben') {
+      try {
+        const an = kopieAn();
+        if (an) {
+          const text = guthabenMailText(result);
+          const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          await mailSenden({
+            an,
+            betreff: 'Geld ohne Buchung eingegangen: ' + (result.liste.length ? result.liste[0].name + ', ' : '') + result.betragText,
+            text: text + '\n',
+            html: '<p>' + esc(text).replace(/\n/g, '<br>') + '</p>',
+          });
+          nach = { ok: true, hinweis: 'betreiber-benachrichtigt' };
+        }
+      } catch (err) {
+        console.error('stripe-webhook: Betreiber-Mail Guthaben fehlgeschlagen:', err.message);
+        nach = { ok: false, error: String(err && err.message) };
       }
     }
     if (result.hinweis === 'ueberweisung-wartet' && result.buchungId) {
