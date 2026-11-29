@@ -135,8 +135,21 @@ async function rechnungPdf({ rechnungsnummer, rechnungsdatum, buchung, fuehrung,
   zeichne(String(buchung.personen) + ' Pers.', spalten.anz, y, { size: 10 });
   zeichne(euro(buchung.preisCentProPerson), spalten.einzel, y, { size: 10 });
   const betragText = euro(buchung.betragCent);
-  zeichne(betragText, spalten.betrag - normal.widthOfTextAtSize(betragText, 10), y, { size: 10 });
+  // Mit Heft steht je Posten der eigene Betrag; die Summe bleibt buchung.betragCent.
+  const hefte = Number(buchung.hefte) > 0 ? Number(buchung.hefte) : 0;
+  const heftSummeCent = hefte * (Number(buchung.heftPreisCent) || 0);
+  const tourText = euro(buchung.betragCent - heftSummeCent);
+  zeichne(tourText, spalten.betrag - normal.widthOfTextAtSize(tourText, 10), y, { size: 10 });
   y -= 13 * zeilen.length + 10;
+  if (hefte > 0) {
+    const heftZeilen = umbrechen(normal, 'Heft "' + (buchung.heftTitel || 'Die Akte zur Führung') + '", Übergabe am Tag der Führung', 10, spalten.anz - rand - 12);
+    heftZeilen.forEach((z, i) => zeichne(z, spalten.pos, y - i * 13, { size: 10 }));
+    zeichne(String(hefte) + ' Stk.', spalten.anz, y, { size: 10 });
+    zeichne(euro(buchung.heftPreisCent), spalten.einzel, y, { size: 10 });
+    const heftText = euro(heftSummeCent);
+    zeichne(heftText, spalten.betrag - normal.widthOfTextAtSize(heftText, 10), y, { size: 10 });
+    y -= 13 * heftZeilen.length + 10;
+  }
   seite.drawLine({ start: { x: rand, y }, end: { x: 595.28 - rand, y }, thickness: 0.4, color: grau });
   y -= 20;
 

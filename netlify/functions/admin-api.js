@@ -32,6 +32,7 @@ const {
 const { nachZahlung } = require('./_lib/nachzahlung');
 const { buchungStornieren, terminAbsagen, aktiv: buchungAktiv } = require('./_lib/storno');
 const { abgleichDurchfuehren } = require('./_lib/abgleich');
+const { hefteVon } = require('./_lib/heft');
 
 const KURZBESCHREIBUNG_MAX = 100;
 const LANGBESCHREIBUNG_MAX = 5000;
@@ -40,6 +41,14 @@ const ORT_MAX = 200;
 
 // Anmeldung seit E4 über _lib/sitzung.js: einmal Passwort -> Sitzungs-Cookie (12 h).
 const { passwortStimmt, angemeldet, tokenErzeugen, cookieSetzen, cookieLoeschen, loginGesperrt, loginFehlversuch, loginErfolg, SPERRE_MINUTEN } = require('./_lib/sitzung');
+
+// Heftpreis aus der Anfrage: undefined = Feld fehlt, 0 = kein Heft, false = ungültig.
+function heftPreisAusBody(body) {
+  if (body.heftPreis === undefined) return undefined;
+  if (body.heftPreis === null || body.heftPreis === '') return 0;
+  const v = Number(body.heftPreis);
+  return Number.isFinite(v) && v >= 0 && v <= 1000 ? v : false;
+}
 
 function gueltigerPreis(v) {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100000;
@@ -77,6 +86,10 @@ function terminAdminFeld(t, state) {
     uhrzeit: t.uhrzeit,
     maxPersonen: t.maxPersonen,
     belegtePersonen: belegt,
+    // Hefte, die für diesen Termin gedruckt werden müssen (bezahlt, in Prüfung, Überweisung offen).
+    hefteBestellt: state.buchungen
+      .filter((b) => b.terminId === t.id && ['bezahlt', 'pruefen', 'wartet-ueberweisung'].includes(b.status || 'bezahlt'))
+      .reduce((sum, b) => sum + hefteVon(b), 0),
     freiePlaetze: Math.max(0, t.maxPersonen - belegt),
     istVergangenheit: terminDatumZeit(t).getTime() < Date.now(),
     status: t.status || 'offen',
@@ -221,6 +234,7 @@ exports.handler = async (event) => {
             ort: f.ort || '',
             treffpunkt: f.treffpunkt || '',
             preisProPerson: f.preisProPerson,
+            heftPreis: Number(f.heftPreis) > 0 ? Number(f.heftPreis) : 0,
             bildUebersichtId: f.bildUebersichtId || null,
             bildDetailId: f.bildDetailId || null,
             bildBeschreibungId: f.bildBeschreibungId || null,
@@ -245,6 +259,7 @@ exports.handler = async (event) => {
           telefon: b.telefon || '',
           anschrift: b.anschrift || null,
           personen: b.personen,
+          hefte: hefteVon(b),
           fahrzeug: b.fahrzeug || '',
           vorab: b.vorab === true,
           status: b.status || 'bezahlt',
@@ -293,6 +308,8 @@ exports.handler = async (event) => {
       if (!isNichtLeererText(ort, ORT_MAX)) return errorResponse(400, `Bitte einen Ort angeben (max. ${ORT_MAX} Zeichen).`);
       if (treffpunkt.length > ORT_MAX) return errorResponse(400, `Der genaue Treffpunkt ist zu lang (max. ${ORT_MAX} Zeichen).`);
       if (!gueltigerPreis(preisProPerson)) return errorResponse(400, 'Ungültiger Preis pro Person.');
+      const heftPreisNeu = heftPreisAusBody(body);
+      if (heftPreisNeu === false) return errorResponse(400, 'Ungültiger Heftpreis.');
       if (!istGueltigeId(bildUebersichtId)) return errorResponse(400, 'Bitte ein Übersichtsbild hochladen.');
       if (!istGueltigeId(bildDetailId)) return errorResponse(400, 'Bitte ein Detailbild hochladen.');
       if (bildBeschreibungId && !istGueltigeId(bildBeschreibungId)) return errorResponse(400, 'Ungültiges Bild für die Beschreibung.');
@@ -306,6 +323,7 @@ exports.handler = async (event) => {
           ort,
           treffpunkt,
           preisProPerson,
+          heftPreis: heftPreisNeu || 0,
           bildUebersichtId,
           bildDetailId,
           bildBeschreibungId: bildBeschreibungId || null,
@@ -351,6 +369,8 @@ exports.handler = async (event) => {
       if (!isNichtLeererText(ort, ORT_MAX)) return errorResponse(400, `Bitte einen Ort angeben (max. ${ORT_MAX} Zeichen).`);
       if (treffpunkt !== null && treffpunkt.length > ORT_MAX) return errorResponse(400, `Der genaue Treffpunkt ist zu lang (max. ${ORT_MAX} Zeichen).`);
       if (!gueltigerPreis(preisProPerson)) return errorResponse(400, 'Ungültiger Preis pro Person.');
+      const heftPreisEdit = heftPreisAusBody(body);
+      if (heftPreisEdit === false) return errorResponse(400, 'Ungültiger Heftpreis.');
       if (neuesBildUebersichtId && !istGueltigeId(neuesBildUebersichtId)) return errorResponse(400, 'Ungültiges Übersichtsbild.');
       if (neuesBildDetailId && !istGueltigeId(neuesBildDetailId)) return errorResponse(400, 'Ungültiges Detailbild.');
       if (neuesBildBeschreibungId && !istGueltigeId(neuesBildBeschreibungId)) return errorResponse(400, 'Ungültiges Bild für die Beschreibung.');
@@ -369,6 +389,8 @@ exports.handler = async (event) => {
         fuehrung.ort = ort;
         if (treffpunkt !== null) fuehrung.treffpunkt = treffpunkt;
         fuehrung.preisProPerson = preisProPerson;
+        // Fehlt das Feld (ältere Werkzeuge), bleibt der Heftpreis unverändert.
+        if (heftPreisEdit !== undefined) fuehrung.heftPreis = heftPreisEdit;
 
         if (neuesBildUebersichtId && neuesBildUebersichtId !== fuehrung.bildUebersichtId) {
           altesBildUebersichtId = fuehrung.bildUebersichtId || null;

@@ -163,6 +163,20 @@ async function checkoutAnlegen({ buchung, fuehrung, termin, event }) {
             },
           },
         },
+        // Heft zum Dazubuchen als eigener Posten; die Summe beider Posten ist buchung.betragCent.
+        ...(buchung.hefte > 0
+          ? [{
+              quantity: buchung.hefte,
+              price_data: {
+                currency: WAEHRUNG,
+                unit_amount: buchung.heftPreisCent,
+                product_data: {
+                  name: 'Heft „' + (buchung.heftTitel || 'Die Akte zur Führung') + '“',
+                  description: 'Übergabe am Tag der Führung · Buchung ' + buchung.nummer,
+                },
+              },
+            }]
+          : []),
       ],
       metadata: { buchungId: buchung.id, nummer: buchung.nummer },
       payment_intent_data: {

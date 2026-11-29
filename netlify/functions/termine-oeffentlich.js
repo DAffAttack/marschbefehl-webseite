@@ -9,6 +9,7 @@
 
 const { readState, belegtePersonen, terminDatumZeit, findFuehrung, verfuegbarkeitsStatus, blobsVerbinden, vorabAktiv } = require('./_lib/store');
 const { json, errorResponse, istGueltigeId } = require('./_lib/http');
+const { heftAngebot, HEFT_MAX } = require('./_lib/heft');
 
 exports.handler = async (event) => {
   blobsVerbinden(event);
@@ -39,6 +40,8 @@ exports.handler = async (event) => {
           datumIso: t.datumIso,
           uhrzeit: t.uhrzeit,
           preisProPerson: fuehrung ? fuehrung.preisProPerson : null,
+          // Heft zum Dazubuchen: null, wenn die Führung keins hat.
+          heft: (() => { const a = heftAngebot(fuehrung, t); return a ? { preis: a.preisCent / 100, titel: a.titel, max: HEFT_MAX } : null; })(),
           // Bewusst KEINE exakte Zahl (freiePlaetze/maxPersonen) mehr nach außen --
           // nur noch ein Ampel-Status. Intern bleibt die genaue Zahl weiterhin
           // Grundlage der Kapazitätsprüfung beim Buchen (siehe buchung-erstellen.js).

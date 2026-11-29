@@ -27,6 +27,7 @@ const {
   RESERVIERUNG_MINUTEN,
 } = require('./_lib/store');
 const { checkoutAnlegen, betriebsart } = require('./_lib/zahlung');
+const { heftAngebot, HEFT_MAX } = require('./_lib/heft');
 const { json, errorResponse, parseBody, isNichtLeererText, istGueltigeEmail, istGanzzahlInBereich } = require('./_lib/http');
 
 // Grenze über BUCHUNG_BREMSE_JE_STUNDE anpassbar (lokal für Prüfläufe hochsetzen).
@@ -79,6 +80,8 @@ exports.handler = async (event) => {
   const fahrzeug = body.fahrzeug === 'mitfahrer' ? 'mitfahrer' : body.fahrzeug === 'eigen' ? 'eigen' : '';
   const personen = Number(body.personen);
   const agb = body.agb === true;
+  // Hefte zum Dazubuchen: fehlt das Feld (alte Seite im Cache), sind es 0.
+  const hefte = body.hefte === undefined || body.hefte === null || body.hefte === '' ? 0 : Number(body.hefte);
   const vorabCode = typeof body.vorabCode === 'string' ? body.vorabCode.trim().toUpperCase() : '';
 
   if (!terminId) return errorResponse(400, 'Kein Termin angegeben.');
@@ -92,6 +95,7 @@ exports.handler = async (event) => {
   if (!istGanzzahlInBereich(personen, 1, 30)) return errorResponse(400, 'Bitte eine Personenzahl zwischen 1 und 30 angeben.');
   if (!fahrzeug) return errorResponse(400, 'Bitte angeben, ob ein eigenes Fahrzeug dabei ist.');
   if (!agb) return errorResponse(400, 'Bitte die Teilnahmebedingungen bestätigen.');
+  if (!istGanzzahlInBereich(hefte, 0, HEFT_MAX)) return errorResponse(400, `Bitte höchstens ${HEFT_MAX} Hefte angeben.`);
 
   let angelegt;
   try {
@@ -133,6 +137,14 @@ exports.handler = async (event) => {
         };
       }
 
+      // Heft: Preis kommt aus der Führung, nie aus dem Browser. Hat die Führung kein Heft
+      // (mehr), wird die Buchung mit Heft abgelehnt statt still ohne zu buchen.
+      const angebot = heftAngebot(fuehrung, termin);
+      if (hefte > 0 && !angebot) {
+        return { ok: false, status: 409, error: 'Das Heft wird für diese Führung nicht mehr angeboten. Bitte die Seite neu laden und ohne Heft buchen.' };
+      }
+      const heftPreisCent = hefte > 0 ? angebot.preisCent : 0;
+
       const preisCentProPerson = Math.round(fuehrung.preisProPerson * 100);
       const jetzt = new Date();
       const buchung = {
@@ -147,7 +159,8 @@ exports.handler = async (event) => {
         personen,
         fahrzeug,
         preisCentProPerson,
-        betragCent: preisCentProPerson * personen,
+        ...(hefte > 0 ? { hefte, heftPreisCent, heftTitel: angebot.titel } : {}),
+        betragCent: preisCentProPerson * personen + hefte * heftPreisCent,
         status: 'reserviert',
         ...(istVorab ? { vorab: true } : {}),
         reserviertBis: new Date(jetzt.getTime() + RESERVIERUNG_MINUTEN * 60 * 1000).toISOString(),
@@ -157,7 +170,7 @@ exports.handler = async (event) => {
         erstelltAm: jetzt.toISOString(),
       };
       state.buchungen.push(buchung);
-      protokoll(state, { art: 'buchung-reserviert', buchungId: buchung.id, nummer: buchung.nummer, text: `${personen} Pers., ${buchung.betragCent / 100} €` });
+      protokoll(state, { art: 'buchung-reserviert', buchungId: buchung.id, nummer: buchung.nummer, text: `${personen} Pers., ${hefte > 0 ? hefte + ' Heft(e), ' : ''}${buchung.betragCent / 100} €` });
 
       return {
         ok: true,

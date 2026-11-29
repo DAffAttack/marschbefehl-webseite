@@ -126,6 +126,19 @@ function einlassBlock(buchung) {
   };
 }
 
+/** Zeile "Heft" für die Datentabellen der Mails; leer, wenn kein Heft gebucht ist. */
+function heftZeile(buchung) {
+  const n = Number(buchung.hefte) > 0 ? Number(buchung.hefte) : 0;
+  if (!n) return [];
+  return [['Heft', n + ' × „' + (buchung.heftTitel || 'Die Akte zur Führung') + '“, Übergabe am Tag der Führung']];
+}
+
+/** Kurzangabe für die Textfassung der Betreiber-Mails: ", 3 Hefte" oder leer. */
+function heftKurz(buchung) {
+  const n = Number(buchung.hefte) > 0 ? Number(buchung.hefte) : 0;
+  return n ? ', ' + n + (n === 1 ? ' Heft' : ' Hefte') : '';
+}
+
 function bestaetigungsMail({ buchung, fuehrung, termin, rechnungsnummer }) {
   const wann = datumLesbar(termin.datumIso, termin.uhrzeit);
   const betreff = 'Buchung ' + buchung.nummer + ' bestätigt: ' + fuehrung.titel + ' am ' + wann;
@@ -136,6 +149,7 @@ function bestaetigungsMail({ buchung, fuehrung, termin, rechnungsnummer }) {
     ['Treffpunkt', treffpunktVon(fuehrung) || 'wird noch mitgeteilt'],
     ['Personen', String(buchung.personen)],
     ['Anreise', buchung.fahrzeug === 'eigen' ? 'mit eigenem Fahrzeug (Kolonnenfahrt)' : 'als Mitfahrer'],
+    ...heftZeile(buchung),
     ['Betrag', euro(buchung.betragCent) + ' (bezahlt)'],
     ['Rechnung', rechnungsnummer + ' (im Anhang)'],
   ];
@@ -173,6 +187,7 @@ function erinnerungsMail({ buchung, fuehrung, termin }) {
     ['Termin', wann],
     ['Treffpunkt', treffpunktVon(fuehrung) || 'wird noch mitgeteilt'],
     ['Personen', String(buchung.personen)],
+    ...heftZeile(buchung),
     ['Buchungsnummer', buchung.nummer],
   ];
   const hinweise = [
@@ -205,7 +220,7 @@ function erinnerungsMail({ buchung, fuehrung, termin }) {
 function neueBuchungMail({ buchung, fuehrung, termin }) {
   const wann = datumLesbar(termin.datumIso, termin.uhrzeit);
   const betreff = 'Neue Buchung ' + buchung.nummer + ': ' + buchung.personen + ' Pers. für ' + wann;
-  const text = buchung.nummer + '\n' + fuehrung.titel + ' am ' + wann + '\n' + buchung.name + ' · ' + buchung.email + ' · ' + buchung.telefon + '\n' + buchung.personen + ' Pers., ' + (buchung.fahrzeug === 'eigen' ? 'eigenes Kfz' : 'Mitfahrer') + ', ' + euro(buchung.betragCent) + ' bezahlt\nVerwaltung: https://marschbefehl.com/fuehrungen-verwaltung.html\n';
+  const text = buchung.nummer + '\n' + fuehrung.titel + ' am ' + wann + '\n' + buchung.name + ' · ' + buchung.email + ' · ' + buchung.telefon + '\n' + buchung.personen + ' Pers., ' + (buchung.fahrzeug === 'eigen' ? 'eigenes Kfz' : 'Mitfahrer') + heftKurz(buchung) + ', ' + euro(buchung.betragCent) + ' bezahlt\nVerwaltung: https://marschbefehl.com/fuehrungen-verwaltung.html\n';
   const html = htmlRahmen(
     'Neue Buchung',
     tabelle(betreiberZeilen(buchung, fuehrung, wann, euro(buchung.betragCent) + ' (bezahlt)')) + verwaltungKnopf()
@@ -224,6 +239,7 @@ function betreiberZeilen(buchung, fuehrung, wann, betrag) {
     ['E-Mail', buchung.email],
     ['Telefon', buchung.telefon || '–'],
     ['Personen', String(buchung.personen)],
+    ...heftZeile(buchung),
     ['Anreise', buchung.fahrzeug === 'eigen' ? 'eigenes Kfz' : 'Mitfahrer'],
     ['Betrag', betrag],
   ].map(([k, v]) => [esc(k), esc(v)]);
@@ -239,7 +255,7 @@ function neueUeberweisungBuchungMail({ buchung, fuehrung, termin }) {
   const wann = datumLesbar(termin.datumIso, termin.uhrzeit);
   const u = buchung.ueberweisung || {};
   const betreff = 'Neue Buchung ' + buchung.nummer + ' (Überweisung offen): ' + buchung.personen + ' Pers. für ' + wann;
-  const text = buchung.nummer + ' – ÜBERWEISUNG OFFEN\n' + fuehrung.titel + ' am ' + wann + '\n' + buchung.name + ' · ' + buchung.email + ' · ' + buchung.telefon + '\n' + buchung.personen + ' Pers., ' + (buchung.fahrzeug === 'eigen' ? 'eigenes Kfz' : 'Mitfahrer') + ', ' + euro(buchung.betragCent) + ' noch nicht bezahlt\nPlatz gehalten bis ' + fristLesbar(buchung.ueberweisungFrist) + ', Verwendungszweck ' + (u.referenz || buchung.nummer) + '\nDer Gast hat die Zahlungsanweisung per Mail bekommen. Bestätigung und Rechnung gehen automatisch raus, sobald das Geld eingeht; dann kommt hier noch eine Kopie „bezahlt“.\nVerwaltung: https://marschbefehl.com/fuehrungen-verwaltung.html\n';
+  const text = buchung.nummer + ' – ÜBERWEISUNG OFFEN\n' + fuehrung.titel + ' am ' + wann + '\n' + buchung.name + ' · ' + buchung.email + ' · ' + buchung.telefon + '\n' + buchung.personen + ' Pers., ' + (buchung.fahrzeug === 'eigen' ? 'eigenes Kfz' : 'Mitfahrer') + heftKurz(buchung) + ', ' + euro(buchung.betragCent) + ' noch nicht bezahlt\nPlatz gehalten bis ' + fristLesbar(buchung.ueberweisungFrist) + ', Verwendungszweck ' + (u.referenz || buchung.nummer) + '\nDer Gast hat die Zahlungsanweisung per Mail bekommen. Bestätigung und Rechnung gehen automatisch raus, sobald das Geld eingeht; dann kommt hier noch eine Kopie „bezahlt“.\nVerwaltung: https://marschbefehl.com/fuehrungen-verwaltung.html\n';
   const html = htmlRahmen(
     'Neue Buchung – Überweisung offen',
     tabelle(betreiberZeilen(buchung, fuehrung, wann, euro(buchung.betragCent) + ' (noch nicht bezahlt)').concat([

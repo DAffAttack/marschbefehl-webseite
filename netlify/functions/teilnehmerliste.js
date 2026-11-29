@@ -52,6 +52,7 @@ exports.handler = async (event) => {
       text('Nr.', sp.nr, y, { fett: true });
       text('Name', sp.name, y, { fett: true });
       text('Pers.', sp.pers, y, { fett: true });
+      text('Hefte', sp.hefte, y, { fett: true });
       text('Telefon', sp.tel, y, { fett: true });
       text('Anreise', sp.anreise, y, { fett: true });
       text('Buchung', sp.buchung, y, { fett: true });
@@ -61,10 +62,11 @@ exports.handler = async (event) => {
       seite.drawLine({ start: { x: rand, y }, end: { x: B - rand, y }, thickness: 0.4, color: grau });
       y -= 16;
     };
-    const spalten = () => ({ nr: rand, name: rand + 30, pers: rand + 250, tel: rand + 295, anreise: rand + 410, buchung: rand + 510, status: rand + 620, anw: rand + 700 });
+    const spalten = () => ({ nr: rand, name: rand + 30, pers: rand + 250, hefte: rand + 283, tel: rand + 322, anreise: rand + 410, buchung: rand + 510, status: rand + 620, anw: rand + 700 });
 
     kopf();
     let gesamtPersonen = 0;
+    let gesamtHefte = 0;
     let fahrzeuge = 0;
     teilnehmer.forEach((b, i) => {
       if (y < rand + 50) {
@@ -76,6 +78,9 @@ exports.handler = async (event) => {
       text(String(i + 1), sp.nr, y);
       text(b.name.slice(0, 48), sp.name, y, { fett: true });
       text(String(b.personen), sp.pers, y);
+      const heftZahl = Number(b.hefte) > 0 ? Number(b.hefte) : 0;
+      text(heftZahl ? String(heftZahl) : '–', sp.hefte, y, heftZahl ? { fett: true } : { farbe: grau });
+      gesamtHefte += heftZahl;
       text(b.telefon || '–', sp.tel, y);
       text(b.fahrzeug === 'eigen' ? 'eigenes Kfz' : b.fahrzeug === 'mitfahrer' ? 'Mitfahrer' : '–', sp.anreise, y);
       text(b.nummer || '–', sp.buchung, y);
@@ -93,7 +98,7 @@ exports.handler = async (event) => {
     y -= 6;
     seite.drawLine({ start: { x: rand, y }, end: { x: B - rand, y }, thickness: 0.4, color: grau });
     y -= 16;
-    text('Buchungen: ' + teilnehmer.length + '   ·   Personen: ' + gesamtPersonen + ' von ' + termin.maxPersonen + '   ·   Fahrzeuge in der Kolonne: ' + fahrzeuge, rand, y, { size: 10, fett: true });
+    text('Buchungen: ' + teilnehmer.length + '   ·   Personen: ' + gesamtPersonen + ' von ' + termin.maxPersonen + '   ·   Fahrzeuge in der Kolonne: ' + fahrzeuge + '   ·   Hefte mitbringen: ' + gesamtHefte, rand, y, { size: 10, fett: true });
     y -= 14;
     text('Stand: ' + new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' }) + ' Uhr · Nur für den Tourleiter, nicht weitergeben (personenbezogene Daten).', rand, y, { size: 8, farbe: grau });
 
