@@ -24,7 +24,7 @@
     {href:'/unterstuetzen.html',label:'Unterstützen'},
     {href:'/karte.html',        label:'Karte'},
     {href:'/fuehrungen.html',   label:'Führungen'},
-    {href:'/spiel/',            label:'Spiel', prefix:'/spiel'},
+    {href:'/spiel/',            label:'ODERFRONT', prefix:'/spiel'},   // Kategorie ODERFRONT (29.11.2026), Kurzadresse /oderfront/ in netlify.toml
     {href:'/quellen.html',      label:'Literatur'},
     {href:'/kooperationen.html',label:'Kooperationen'},
     {href:'/kontakt.html',      label:'Kontakt'}
