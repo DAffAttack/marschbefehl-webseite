@@ -390,9 +390,27 @@
     flex-wrap:wrap;
     margin-bottom:18px;
   }
-  .uebersicht-stat{ min-width:120px; }
-  .uebersicht-stat .zahl{ font-size:26px; font-weight:700; color:var(--ink); line-height:1.1; }
-  .uebersicht-stat .label{ font-size:12.5px; color:var(--muted); }
+  .uebersicht-summary{ gap:12px; margin-bottom:8px; }
+  .uebersicht-stat{
+    flex:1 1 150px;
+    min-width:150px;
+    padding:14px 16px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:#fff;
+    cursor:help;
+  }
+  .uebersicht-stat .zahl{ font-size:34px; font-weight:700; color:var(--ink); line-height:1.05; }
+  .uebersicht-stat .label{ font-size:12.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; font-weight:600; margin-bottom:4px; }
+  .uebersicht-stat .geld{ font-size:18px; font-weight:700; color:var(--ink); margin-top:6px; }
+  .uebersicht-stat.ist-bezahlt .geld{ color:#3f5316; }
+  .uebersicht-stat.ist-offen.hat-offene .geld{ color:#664d03; }
+  .uebersicht-stat .dazu{ font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .uebersicht-stat.ist-bezahlt{ background:#EEF4E0; border-color:#cfe0a6; }
+  .uebersicht-stat.ist-bezahlt .zahl{ color:#3f5316; }
+  .uebersicht-stat.ist-offen.hat-offene{ background:#FFF3CD; border-color:#ecd98f; }
+  .uebersicht-stat.ist-offen.hat-offene .zahl{ color:#664d03; }
+  .uebersicht-ohne{ font-size:12.5px; color:var(--muted); margin:0 0 18px; }
   .uebersicht-table{ width:100%; border-collapse:collapse; font-size:13px; }
   .uebersicht-table th{
     text-align:left;
@@ -545,6 +563,11 @@
       <div class="field" style="max-width:220px;">
         <label>Preis pro Person (&euro;)</label>
         <input type="number" id="nf-preis" min="0" step="0.5" placeholder="z. B. 69">
+      </div>
+
+      <div class="field" style="max-width:320px;">
+        <label>Heft zum Dazubuchen: Preis je Heft (&euro;)</label>
+        <input type="number" id="nf-heftpreis" min="0" step="0.5" placeholder="leer = kein Heft">
       </div>
 
       <div style="margin-top:8px;">
@@ -847,6 +870,7 @@
       ort: ort,
       treffpunkt: document.getElementById('nf-treffpunkt').value.trim(),
       preisProPerson: preis,
+      heftPreis: parseFloat(document.getElementById('nf-heftpreis').value) || 0,
       bildUebersichtId: nfBildUebersichtId,
       bildDetailId: nfBildDetailId,
       bildBeschreibungId: nfBildBeschreibungId
@@ -918,7 +942,7 @@
       '<div class="admin-termin-head">' +
         '<div>' +
           '<div class="when">' + escapeHtml(formatDatum(t.datumIso, t.uhrzeit)) + (t.istVergangenheit ? ' <span style="font-weight:400; color:var(--muted); font-size:11.5px;">(vergangen)</span>' : '') + '</div>' +
-          '<div class="meta">' + t.belegtePersonen + ' / ' + t.maxPersonen + ' belegt</div>' +
+          '<div class="meta">' + t.belegtePersonen + ' / ' + t.maxPersonen + ' belegt' + (t.hefteBestellt > 0 ? ' &middot; <strong>' + t.hefteBestellt + (t.hefteBestellt === 1 ? ' Heft' : ' Hefte') + ' drucken</strong>' : '') + '</div>' +
           kapazitaetsBalkenHtml(t.belegtePersonen, t.maxPersonen) +
           vorabZeile(t) +
         '</div>' +
@@ -949,7 +973,7 @@
       buchungenListEl.innerHTML = buchungenFuerTermin.map(function(b){
         return '<div class="buchung-row" data-id="' + b.id + '">' +
           nummerText(b) + statusBadge(b) + ' ' +
-          '<span class="who">' + escapeHtml(b.name) + ' <span>&middot; ' + escapeHtml(b.email) + (b.telefon ? ' &middot; ' + escapeHtml(b.telefon) : '') + (b.anschrift ? ' &middot; ' + escapeHtml(b.anschrift.strasse + ', ' + b.anschrift.plz + ' ' + b.anschrift.ort) : '') + ' &middot; ' + b.personen + ' Pers.' + (b.fahrzeug === 'eigen' ? ' &middot; eigenes Kfz' : b.fahrzeug === 'mitfahrer' ? ' &middot; Mitfahrer' : '') + (b.vorab ? ' &middot; Vorab' : '') + (b.zahlart ? ' &middot; ' + escapeHtml(b.zahlart) : '') + (zeitpunktDe(b.erstelltAm) ? ' &middot; gebucht ' + zeitpunktDe(b.erstelltAm) : '') + '</span></span>' +
+          '<span class="who">' + escapeHtml(b.name) + ' <span>&middot; ' + escapeHtml(b.email) + (b.telefon ? ' &middot; ' + escapeHtml(b.telefon) : '') + (b.anschrift ? ' &middot; ' + escapeHtml(b.anschrift.strasse + ', ' + b.anschrift.plz + ' ' + b.anschrift.ort) : '') + ' &middot; ' + b.personen + ' Pers.' + (b.hefte > 0 ? ' &middot; ' + b.hefte + (b.hefte === 1 ? ' Heft' : ' Hefte') : '') + (b.fahrzeug === 'eigen' ? ' &middot; eigenes Kfz' : b.fahrzeug === 'mitfahrer' ? ' &middot; Mitfahrer' : '') + (b.vorab ? ' &middot; Vorab' : '') + (b.zahlart ? ' &middot; ' + escapeHtml(b.zahlart) : '') + (zeitpunktDe(b.erstelltAm) ? ' &middot; gebucht ' + zeitpunktDe(b.erstelltAm) : '') + '</span></span>' +
           rechnungLink(b) + ' ' + mailErneutKnopf(b) + ' ' + (istInaktiv(b) ? '' : '<button type="button" class="btn-secondary btn-cancel-buchung" data-status="' + (b.status || 'bezahlt') + '">Stornieren</button>') +
         '</div>';
       }).join('');
@@ -1045,7 +1069,7 @@
           '<div class="thumb"' + thumbStyle + '></div>' +
           '<div>' +
             '<h3>' + escapeHtml(f.titel) + '</h3>' +
-            '<div class="meta">' + f.preisProPerson.toLocaleString('de-DE') + ' &euro; pro Person &middot; ' + escapeHtml(f.ort || 'kein Ort hinterlegt') + '</div>' +
+            '<div class="meta">' + f.preisProPerson.toLocaleString('de-DE') + ' &euro; pro Person' + (f.heftPreis > 0 ? ' &middot; Heft ' + f.heftPreis.toLocaleString('de-DE') + ' &euro;' : '') + ' &middot; ' + escapeHtml(f.ort || 'kein Ort hinterlegt') + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="admin-fuehrung-actions">' +
@@ -1076,6 +1100,7 @@
           '</div>' +
         '</div></div>' +
         '<div class="field" style="max-width:220px;"><label>Preis pro Person (&euro;)</label><input type="number" class="ef-preis" min="0" step="0.5" value="' + f.preisProPerson + '"></div>' +
+        '<div class="field" style="max-width:320px;"><label>Heft zum Dazubuchen: Preis je Heft (&euro;)</label><input type="number" class="ef-heftpreis" min="0" step="0.5" placeholder="leer = kein Heft" value="' + (f.heftPreis > 0 ? f.heftPreis : '') + '"><div style="font-size:12px; color:var(--muted); margin-top:4px;">Leer oder 0 = kein Heft. Mit Preis wird es bei jeder Buchung dieser Führung mit angeboten.</div></div>' +
         '<div><button type="button" class="btn-primary ef-save">Änderungen speichern</button> <button type="button" class="btn-secondary ef-cancel">Abbrechen</button></div>' +
         '<p class="msg ef-msg"></p>' +
       '</div>' +
@@ -1154,7 +1179,8 @@
         langbeschreibung: lang,
         ort: ort,
         treffpunkt: wrap.querySelector('.ef-treffpunkt').value.trim(),
-        preisProPerson: preis
+        preisProPerson: preis,
+        heftPreis: parseFloat(wrap.querySelector('.ef-heftpreis').value) || 0
       };
       if(efBildUebersichtId) payload.bildUebersichtId = efBildUebersichtId;
       if(efBildDetailId) payload.bildDetailId = efBildDetailId;
@@ -1282,7 +1308,7 @@
   // ---------- Protokoll ----------
   var PROTOKOLL_TEXT = {
     'buchung-reserviert':'Platz reserviert', 'bezahlsitzung-angelegt':'Bezahlseite geöffnet', 'bezahlsitzung-fehlgeschlagen':'Bezahlseite fehlgeschlagen',
-    'zahlung-eingegangen':'Zahlung eingegangen', 'zahlung-nach-ablauf':'Zahlung nach Ablauf der Reservierung', 'zahlung-betrag-abweichung':'Zahlung mit abweichendem Betrag',
+    'zahlung-eingegangen':'Zahlung eingegangen', 'zahlung-nach-ablauf':'Zahlung nach Ablauf der Reservierung', 'zahlung-ueberbucht':'Zahlung bei vollem Termin (wird erstattet)', 'guthaben-ohne-buchung':'Geld ohne Buchung bei Stripe (erstatten oder Platz geben)', 'zahlung-betrag-abweichung':'Zahlung mit abweichendem Betrag',
     'zahlung-ausstehend':'Zahlung ausstehend', 'zahlung-fehlgeschlagen':'Zahlung fehlgeschlagen', 'bezahlsitzung-abgelaufen':'Bezahlsitzung abgelaufen',
     'reservierung-abgelaufen':'Reservierung abgelaufen', 'buchung-storniert':'Storniert', 'rechnung-nummer':'Rechnungsnummer vergeben',
     'mail-bestaetigung':'Bestätigungsmail gesendet', 'mail-bestaetigung-erneut':'Bestätigungsmail erneut gesendet', 'mail-fehlgeschlagen':'Mail fehlgeschlagen',
@@ -1302,7 +1328,7 @@
       if(e.length === 0){ protokollWrap.innerHTML = '<div class="state-note">Noch keine Einträge.</div>'; protokollWrap.style.display = 'block'; return; }
       protokollWrap.innerHTML = '<table class="uebersicht-table" style="font-size:.88rem;"><thead><tr><th>Zeit</th><th>Buchung</th><th>Was</th><th>Details</th></tr></thead><tbody>' +
         e.map(function(x){
-          var warnung = /fehlgeschlagen|abweichung|fremd|ohne-buchung|nach-ablauf/.test(x.art);
+          var warnung = /fehlgeschlagen|abweichung|fremd|ohne-buchung|nach-ablauf|ueberbucht|guthaben/.test(x.art);
           return '<tr' + (warnung ? ' style="background:#FBE9E5;"' : '') + '><td style="white-space:nowrap;">' + escapeHtml(new Date(x.zeit).toLocaleString('de-DE')) + '</td>' +
             '<td style="font-family:ui-monospace,Consolas,monospace;">' + escapeHtml(x.nummer || '') + '</td>' +
             '<td>' + escapeHtml(PROTOKOLL_TEXT[x.art] || x.art) + '</td>' +
@@ -1415,7 +1441,36 @@
     termine.forEach(function(t){ terminById[t.id] = t; });
 
     var aktive = buchungen.filter(function(b){ return !istInaktiv(b); });
-    var gesamtPersonen = aktive.reduce(function(sum, b){ return sum + (b.personen || 0); }, 0);
+    // Zähler ganz oben: gesamt = alle Buchungen, die einen Platz belegen,
+    // aufgeteilt in bezahlt und noch offen. Verfallene, stornierte und
+    // erstattete stehen nur als Nebenzeile darunter.
+    function personenSumme(liste){ return liste.reduce(function(sum, b){ return sum + (b.personen || 0); }, 0); }
+    function hefteSumme(liste){ return liste.reduce(function(sum, b){ return sum + (b.hefte || 0); }, 0); }
+    // Betrag einer Buchung in Cent. Ältere Buchungen ohne gespeicherten Betrag:
+    // Preis der Führung mal Personen.
+    function betragVon(b){
+      if(typeof b.betragCent === 'number') return b.betragCent;
+      var t = terminById[b.terminId];
+      var f = t ? fuehrungById[t.fuehrungId] : null;
+      return f && typeof f.preisProPerson === 'number' ? Math.round(f.preisProPerson * 100) * (b.personen || 0) : 0;
+    }
+    function betragSumme(liste){ return liste.reduce(function(sum, b){ return sum + betragVon(b); }, 0); }
+    function euroGlatt(cent){ return (cent / 100).toLocaleString('de-DE', {minimumFractionDigits: cent % 100 ? 2 : 0, maximumFractionDigits: 2}) + ' €'; }
+    function mehrzahl(n, eins, viele){ return n + ' ' + (n === 1 ? eins : viele); }
+    var bezahlte = aktive.filter(function(b){ return (b.status || 'bezahlt') === 'bezahlt'; });
+    var offene = aktive.filter(function(b){ return (b.status || 'bezahlt') !== 'bezahlt'; });
+    var inaktive = buchungen.length - aktive.length;
+    var offenNach = {};
+    offene.forEach(function(b){ var s = STATUS_TEXT[b.status] || b.status; offenNach[s] = (offenNach[s] || 0) + 1; });
+    var offenText = Object.keys(offenNach).map(function(s){ return offenNach[s] + ' × ' + s; }).join(', ');
+    function zaehlerKachel(klasse, label, liste, hinweis){
+      return '<div class="uebersicht-stat ' + klasse + '" title="' + escapeHtml(hinweis) + '">' +
+        '<div class="label">' + label + '</div>' +
+        '<div class="zahl">' + liste.length + '</div>' +
+        '<div class="geld">' + euroGlatt(betragSumme(liste)) + '</div>' +
+        '<div class="dazu">' + mehrzahl(personenSumme(liste), 'Person', 'Personen') + (hefteSumme(liste) ? ' &middot; ' + mehrzahl(hefteSumme(liste), 'Heft', 'Hefte') : '') + '</div>' +
+      '</div>';
+    }
 
     // Neueste/nächste Termine zuerst -- so sieht man auf einen Blick, was
     // bald ansteht. Buchungen zu einem nicht mehr auffindbaren Termin
@@ -1434,9 +1489,11 @@
 
     var html =
       '<div class="uebersicht-summary">' +
-        '<div class="uebersicht-stat"><div class="zahl">' + aktive.length + '</div><div class="label">aktive Buchung' + (aktive.length === 1 ? '' : 'en') + '</div></div>' +
-        '<div class="uebersicht-stat"><div class="zahl">' + gesamtPersonen + '</div><div class="label">Personen gesamt</div></div>' +
+        zaehlerKachel('ist-gesamt', 'Buchungen gesamt', aktive, 'Alle Buchungen, die gerade einen Platz belegen: bezahlte und noch offene zusammen. Verfallene, stornierte und erstattete Buchungen zählen nicht mit. Der Betrag ist die Summe dieser Buchungen, vor Abzug der Gebühren von Stripe und PayPal.') +
+        zaehlerKachel('ist-bezahlt', 'Bezahlt', bezahlte, 'Buchungen, bei denen das Geld eingegangen ist (Status „bezahlt“). Der Betrag ist die Summe dieser Buchungen, vor Abzug der Gebühren von Stripe und PayPal.') +
+        zaehlerKachel('ist-offen' + (offene.length ? ' hat-offene' : ''), 'Noch offen', offene, offene.length ? 'Platz ist belegt, das Geld fehlt noch: ' + offenText + '. Der Betrag ist das, was noch eingehen soll.' : 'Keine Buchung wartet auf Geld.') +
       '</div>' +
+      '<p class="uebersicht-ohne">' + (inaktive ? 'Nicht mitgezählt: ' + mehrzahl(inaktive, 'Buchung', 'Buchungen') + ', die verfallen, storniert oder erstattet ' + (inaktive === 1 ? 'ist' : 'sind') + '.' : 'Keine verfallenen, stornierten oder erstatteten Buchungen.') + '</p>' +
       '<table class="uebersicht-table"><thead><tr>' +
         // Nur sechs Spalten: Der Kasten ist 960 px breit, bei acht Spalten ragten die Knöpfe
         // zweimal rechts heraus (14.11. und 18.11.2026). Neue Angaben in eine bestehende
@@ -1450,7 +1507,7 @@
             '<br><span class="muted" style="font-size:.8rem;">' + (z.fuehrung ? escapeHtml(z.fuehrung.titel) : 'Führung unbekannt') + '</span></td>' +
           '<td>' + nummerText(b) + escapeHtml(b.name) + '<br>' + statusBadge(b) + '</td>' +
           '<td style="overflow-wrap:anywhere;">' + escapeHtml(b.email).replace('@', '@<wbr>') + (b.telefon ? '<br><span style="color:#777; font-size:.85rem;">' + escapeHtml(b.telefon) + '</span>' : '') + '</td>' +
-          '<td>' + b.personen + (b.fahrzeug === 'eigen' ? '<br><span style="color:#777; font-size:.8rem;">eigenes Kfz</span>' : b.fahrzeug === 'mitfahrer' ? '<br><span style="color:#777; font-size:.8rem;">Mitfahrer</span>' : '') + '</td>' +
+          '<td>' + b.personen + (b.hefte > 0 ? '<br><span style="color:#5d7a23; font-size:.8rem; font-weight:600;">+ ' + b.hefte + (b.hefte === 1 ? ' Heft' : ' Hefte') + '</span>' : '') + (b.fahrzeug === 'eigen' ? '<br><span style="color:#777; font-size:.8rem;">eigenes Kfz</span>' : b.fahrzeug === 'mitfahrer' ? '<br><span style="color:#777; font-size:.8rem;">Mitfahrer</span>' : '') + '</td>' +
           '<td>' + zahlartText(b) + '<br><span style="color:#777; font-size:.8rem;">gebucht ' + gebuchtAmText(b) + '</span></td>' +
           '<td><div style="display:flex; flex-direction:column; align-items:stretch; gap:6px;">' + rechnungLink(b) + mailErneutKnopf(b) + (istInaktiv(b) ? '' : '<button type="button" class="btn-secondary btn-cancel-buchung-uebersicht" data-status="' + (b.status || 'bezahlt') + '">Stornieren</button>') + '</div></td>' +
         '</tr>';

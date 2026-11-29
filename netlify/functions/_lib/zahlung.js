@@ -163,6 +163,20 @@ async function checkoutAnlegen({ buchung, fuehrung, termin, event }) {
             },
           },
         },
+        // Heft zum Dazubuchen als eigener Posten; die Summe beider Posten ist buchung.betragCent.
+        ...(buchung.hefte > 0
+          ? [{
+              quantity: buchung.hefte,
+              price_data: {
+                currency: WAEHRUNG,
+                unit_amount: buchung.heftPreisCent,
+                product_data: {
+                  name: 'Heft „' + (buchung.heftTitel || 'Die Akte zur Führung') + '“',
+                  description: 'Übergabe am Tag der Führung · Buchung ' + buchung.nummer,
+                },
+              },
+            }]
+          : []),
       ],
       metadata: { buchungId: buchung.id, nummer: buchung.nummer },
       payment_intent_data: {
@@ -170,7 +184,8 @@ async function checkoutAnlegen({ buchung, fuehrung, termin, event }) {
         metadata: { buchungId: buchung.id, nummer: buchung.nummer },
       },
       // Stripe erlaubt frühestens 30 Minuten; unsere Reservierung läuft nach 15 Minuten
-      // ab, danach wird die Zahlung im Webhook abgewiesen (Status abgelaufen).
+      // ab. Zahlt jemand danach und der Platz ist inzwischen weg, erstattet der Webhook
+      // automatisch (stripe-webhook.js, Platzprüfung seit 28.11.2026).
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       success_url: erfolgUrl,
       cancel_url: abbruchUrl,
