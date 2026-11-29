@@ -17,6 +17,10 @@
     document.head.appendChild(meta);
   }
 
+  // ODERFRONT ist live, aber versteckt (Entscheidung 29.11.2026): kein Menuepunkt, bis die Kampagne startet. Dann auf true stellen
+  // und in _data/spiel.json "versteckt" auf false (Suchmaschinen und Sitemap).
+  var ODERFRONT_IM_MENUE = false;
+
   var NAV_ITEMS = [
     {href:'/index.html',        label:'Start'},
     {href:'/videos.html',       label:'Videos'},
@@ -28,7 +32,7 @@
     {href:'/quellen.html',      label:'Literatur'},
     {href:'/kooperationen.html',label:'Kooperationen'},
     {href:'/kontakt.html',      label:'Kontakt'}
-  ];
+  ].filter(function(e){ return ODERFRONT_IM_MENUE || e.prefix !== '/spiel'; });
 
   function normalize(path){
     path = path.replace(/index\.html$/, '');
