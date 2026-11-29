@@ -390,9 +390,27 @@
     flex-wrap:wrap;
     margin-bottom:18px;
   }
-  .uebersicht-stat{ min-width:120px; }
-  .uebersicht-stat .zahl{ font-size:26px; font-weight:700; color:var(--ink); line-height:1.1; }
-  .uebersicht-stat .label{ font-size:12.5px; color:var(--muted); }
+  .uebersicht-summary{ gap:12px; margin-bottom:8px; }
+  .uebersicht-stat{
+    flex:1 1 150px;
+    min-width:150px;
+    padding:14px 16px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:#fff;
+    cursor:help;
+  }
+  .uebersicht-stat .zahl{ font-size:34px; font-weight:700; color:var(--ink); line-height:1.05; }
+  .uebersicht-stat .label{ font-size:12.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; font-weight:600; margin-bottom:4px; }
+  .uebersicht-stat .geld{ font-size:18px; font-weight:700; color:var(--ink); margin-top:6px; }
+  .uebersicht-stat.ist-bezahlt .geld{ color:#3f5316; }
+  .uebersicht-stat.ist-offen.hat-offene .geld{ color:#664d03; }
+  .uebersicht-stat .dazu{ font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .uebersicht-stat.ist-bezahlt{ background:#EEF4E0; border-color:#cfe0a6; }
+  .uebersicht-stat.ist-bezahlt .zahl{ color:#3f5316; }
+  .uebersicht-stat.ist-offen.hat-offene{ background:#FFF3CD; border-color:#ecd98f; }
+  .uebersicht-stat.ist-offen.hat-offene .zahl{ color:#664d03; }
+  .uebersicht-ohne{ font-size:12.5px; color:var(--muted); margin:0 0 18px; }
   .uebersicht-table{ width:100%; border-collapse:collapse; font-size:13px; }
   .uebersicht-table th{
     text-align:left;
@@ -1415,7 +1433,35 @@
     termine.forEach(function(t){ terminById[t.id] = t; });
 
     var aktive = buchungen.filter(function(b){ return !istInaktiv(b); });
-    var gesamtPersonen = aktive.reduce(function(sum, b){ return sum + (b.personen || 0); }, 0);
+    // Zähler ganz oben: gesamt = alle Buchungen, die einen Platz belegen,
+    // aufgeteilt in bezahlt und noch offen. Verfallene, stornierte und
+    // erstattete stehen nur als Nebenzeile darunter.
+    function personenSumme(liste){ return liste.reduce(function(sum, b){ return sum + (b.personen || 0); }, 0); }
+    // Betrag einer Buchung in Cent. Ältere Buchungen ohne gespeicherten Betrag:
+    // Preis der Führung mal Personen.
+    function betragVon(b){
+      if(typeof b.betragCent === 'number') return b.betragCent;
+      var t = terminById[b.terminId];
+      var f = t ? fuehrungById[t.fuehrungId] : null;
+      return f && typeof f.preisProPerson === 'number' ? Math.round(f.preisProPerson * 100) * (b.personen || 0) : 0;
+    }
+    function betragSumme(liste){ return liste.reduce(function(sum, b){ return sum + betragVon(b); }, 0); }
+    function euroGlatt(cent){ return (cent / 100).toLocaleString('de-DE', {minimumFractionDigits: cent % 100 ? 2 : 0, maximumFractionDigits: 2}) + ' €'; }
+    function mehrzahl(n, eins, viele){ return n + ' ' + (n === 1 ? eins : viele); }
+    var bezahlte = aktive.filter(function(b){ return (b.status || 'bezahlt') === 'bezahlt'; });
+    var offene = aktive.filter(function(b){ return (b.status || 'bezahlt') !== 'bezahlt'; });
+    var inaktive = buchungen.length - aktive.length;
+    var offenNach = {};
+    offene.forEach(function(b){ var s = STATUS_TEXT[b.status] || b.status; offenNach[s] = (offenNach[s] || 0) + 1; });
+    var offenText = Object.keys(offenNach).map(function(s){ return offenNach[s] + ' × ' + s; }).join(', ');
+    function zaehlerKachel(klasse, label, liste, hinweis){
+      return '<div class="uebersicht-stat ' + klasse + '" title="' + escapeHtml(hinweis) + '">' +
+        '<div class="label">' + label + '</div>' +
+        '<div class="zahl">' + liste.length + '</div>' +
+        '<div class="geld">' + euroGlatt(betragSumme(liste)) + '</div>' +
+        '<div class="dazu">' + mehrzahl(personenSumme(liste), 'Person', 'Personen') + '</div>' +
+      '</div>';
+    }
 
     // Neueste/nächste Termine zuerst -- so sieht man auf einen Blick, was
     // bald ansteht. Buchungen zu einem nicht mehr auffindbaren Termin
@@ -1434,9 +1480,11 @@
 
     var html =
       '<div class="uebersicht-summary">' +
-        '<div class="uebersicht-stat"><div class="zahl">' + aktive.length + '</div><div class="label">aktive Buchung' + (aktive.length === 1 ? '' : 'en') + '</div></div>' +
-        '<div class="uebersicht-stat"><div class="zahl">' + gesamtPersonen + '</div><div class="label">Personen gesamt</div></div>' +
+        zaehlerKachel('ist-gesamt', 'Buchungen gesamt', aktive, 'Alle Buchungen, die gerade einen Platz belegen: bezahlte und noch offene zusammen. Verfallene, stornierte und erstattete Buchungen zählen nicht mit. Der Betrag ist die Summe dieser Buchungen, vor Abzug der Gebühren von Stripe und PayPal.') +
+        zaehlerKachel('ist-bezahlt', 'Bezahlt', bezahlte, 'Buchungen, bei denen das Geld eingegangen ist (Status „bezahlt“). Der Betrag ist die Summe dieser Buchungen, vor Abzug der Gebühren von Stripe und PayPal.') +
+        zaehlerKachel('ist-offen' + (offene.length ? ' hat-offene' : ''), 'Noch offen', offene, offene.length ? 'Platz ist belegt, das Geld fehlt noch: ' + offenText + '. Der Betrag ist das, was noch eingehen soll.' : 'Keine Buchung wartet auf Geld.') +
       '</div>' +
+      '<p class="uebersicht-ohne">' + (inaktive ? 'Nicht mitgezählt: ' + mehrzahl(inaktive, 'Buchung', 'Buchungen') + ', die verfallen, storniert oder erstattet ' + (inaktive === 1 ? 'ist' : 'sind') + '.' : 'Keine verfallenen, stornierten oder erstatteten Buchungen.') + '</p>' +
       '<table class="uebersicht-table"><thead><tr>' +
         // Nur sechs Spalten: Der Kasten ist 960 px breit, bei acht Spalten ragten die Knöpfe
         // zweimal rechts heraus (14.11. und 18.11.2026). Neue Angaben in eine bestehende
