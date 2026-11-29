@@ -124,6 +124,21 @@ kanon: /spiel/
 </div></section>
 
 {%- if P >= 1 %}
+{#- Unterstützer-Block „Dein Name im Spiel“ (29.11.2026). Aus, bis Steady steht: _data/spiel.json "unterstuetzer_offen": true -#}
+{%- if spiel.unterstuetzer_offen %}
+<section class="abschnitt" id="unterstuetzen" aria-labelledby="h-unterst"><div class="wrap einblenden">
+  <p class="lbl">Unterstützen</p><h2 id="h-unterst">Dein Name im Spiel</h2>
+  <p style="color:var(--nebel);max-width:62ch">1945 fiel im Funk kaum ein echter Name. Stellen, Batterien und Funker hatten Tarnnamen, die echten Namen standen auf Papier. So halte ich es auch in {{ spiel.name }}: Wer zwischen dem {{ spiel.unterstuetzer_von }} und dem {{ spiel.unterstuetzer_bis }} Flügelmann ist oder wird, kommt mit ins Spiel.</p>
+  <div class="unterst">
+    <div class="eintrag"><h3>Tarnname im Funk</h3><p>Ein Rufname aus einer zeitgemäßen Liste, zum Beispiel „Kranich 3“. Im Funk ist nur dieser Name zu hören.</p></div>
+    <div class="eintrag"><h3>Tarnnamentafel</h3><p>In der Beobachtungsstelle hängt die Tafel, auf der steht, wer hinter welchem Tarnnamen steckt.</p></div>
+    <div class="eintrag"><h3>Namen auf Gegenständen</h3><p>Ein Eintrag im Funkbetriebsbuch, Kreideschrift auf einer Munitionskiste, ein Absender auf einem Feldpostbrief.</p></div>
+  </div>
+  <p style="color:var(--grau);max-width:62ch">Geplant und noch nicht gebaut. Welcher Name im Spiel steht, bestimmst du selbst. Nie auf Erkennungsmarken, nie bei Gefallenen.</p>
+  <div class="kauf"><a class="knopf voll" href="{{ spiel.unterstuetzer_url }}#steady">Flügelmann werden</a></div>
+</div></section>
+{%- endif %}
+
 <section class="abschnitt faq" aria-labelledby="h-faq"><div class="wrap einblenden">
   <p class="lbl">Fragen</p><h2 id="h-faq">Kurz beantwortet</h2>
   {%- for q in spiel.faq %}{% if loop.index <= 5 %}<details><summary>{{ q.f }}</summary><p>{{ q.a }}</p></details>{% endif %}{% endfor %}

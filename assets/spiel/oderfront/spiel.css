@@ -149,3 +149,7 @@ body.spiel #netz-hintergrund{display:none}
 .matrix .belegt{border-top:4px solid #e9e2cf}.matrix .rekonstruiert{border-top:4px solid var(--bern)}.matrix .frei{border-top:4px solid var(--feld)}
 .matrix ul{margin:0;padding-left:18px;color:var(--nebel)}
 .matrix li{margin:6px 0}
+
+/* Unterstützer-Block „Dein Name im Spiel“ (29.11.2026) */
+.unterst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:26px 0 18px}
+@media(max-width:820px){.unterst{grid-template-columns:1fr;gap:6px}}

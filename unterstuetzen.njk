@@ -1,3 +1,7 @@
+---
+permalink: /unterstuetzen.html
+eleventyExcludeFromCollections: true
+---
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -180,6 +184,28 @@
   footer a{color:#c7c7c2; opacity:0.85; text-decoration:none;}
   footer a:hover{opacity:1; text-decoration:underline;}
 
+  /* Steady-Stufen (29.11.2026) */
+  .stufen-kopf{scroll-margin-top:90px; font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 12px;}
+  .stufen{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 14px;}
+  .stufe{
+    display:flex; flex-direction:column; gap:10px;
+    padding:22px; background:#fff; border:1px solid var(--line); border-radius:14px;
+    text-decoration:none; color:var(--ink);
+    transition:transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+  }
+  .stufe:hover{transform:translateY(-3px); box-shadow:0 12px 28px rgba(27,27,27,0.08); border-color:transparent;}
+  .stufe.gross{border-color:var(--green); box-shadow:inset 0 0 0 1px var(--green);}
+  .stufe .name{font-weight:700; font-size:19px;}
+  .stufe .preis{font-size:15px; color:var(--muted);}
+  .stufe .preis b{font-size:24px; color:var(--ink);}
+  .stufe ul{margin:0; padding:0 0 0 18px; font-size:14px; line-height:1.55; flex:1;}
+  .stufe .los{align-self:flex-start; margin-top:4px; padding:9px 16px; border-radius:8px; background:var(--green); font-weight:600; font-size:14px;}
+  .stufen-fuss{font-size:13px; color:var(--muted); line-height:1.55; margin:0 0 40px;}
+  .weitere{font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 12px;}
+
+  @media (max-width:560px){
+    .stufen{grid-template-columns:1fr;}
+  }
   @media (max-width:480px){
     .link-card{padding:16px;}
   }
@@ -193,6 +219,35 @@
   <h1>Unterstützen &amp; Verbinden</h1>
   <p class="intro">Jede Form der Unterstützung hilft dabei, weiter recherchieren und produzieren zu können – vom kostenlosen Abo bis zur direkten Förderung.</p>
 
+  {#- Steady-Stufen: aus, bis Steady steht. Schalter: _data/spiel.json "unterstuetzer_offen": true (derselbe wie fuer den Block auf /spiel/) -#}
+  {%- if spiel.unterstuetzer_offen %}
+  <p class="stufen-kopf" id="steady">Dauerhaft unterstützen</p>
+  <div class="stufen">
+    <a class="stufe" href="https://steady.page/marschbefehl" target="_blank" rel="noopener">
+      <span class="name">Spurensucher</span>
+      <span class="preis"><b>15&nbsp;€</b> im Monat</span>
+      <ul>
+        <li>Dein Name im Abspann meiner Videos</li>
+        <li>Führungen einen Tag früher buchen</li>
+        <li>Abstimmung über kommende Themen</li>
+      </ul>
+      <span class="los">Unterstützen</span>
+    </a>
+    <a class="stufe gross" href="https://steady.page/marschbefehl" target="_blank" rel="noopener">
+      <span class="name">Flügelmann</span>
+      <span class="preis"><b>40&nbsp;€</b> im Monat</span>
+      <ul>
+        <li>Alles aus „Spurensucher“</li>
+        <li>Dein Name auf der Tarnnamentafel im Spiel ODERFRONT, wenn du zwischen dem {{ spiel.unterstuetzer_von }} und dem {{ spiel.unterstuetzer_bis }} dabei bist (geplant, noch nicht gebaut)</li>
+        <li>Dein Name in der Videobeschreibung</li>
+      </ul>
+      <span class="los">Unterstützen</span>
+    </a>
+  </div>
+  <p class="stufen-fuss">Läuft über Steady, monatlich kündbar. Meine Videos bleiben für alle frei zugänglich. Dein Beitrag bezahlt Archivanfragen, Fahrten ins Gelände, Technik und die Entwicklung des Spiels.</p>
+
+  <p class="weitere">Weitere Wege</p>
+  {%- endif %}
   <div class="links">
 
     <a class="link-card" href="https://www.youtube.com/c/ZeitreiseSeelowerH%C3%B6hen" target="_blank" rel="noopener">
