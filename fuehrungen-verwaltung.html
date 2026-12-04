@@ -104,6 +104,14 @@
     cursor:pointer;
   }
   .btn-logout:hover{ color:var(--ink); border-color:var(--muted); }
+  /* Knopf „Heftlager“ oben (04.12.2026): Heftlager nur noch gesondert, nicht in der langen Seite. */
+  #heftlager-panel{ display:none; }
+  #dashboard-view.nur-heftlager #heftlager-panel{ display:block; }
+  #dashboard-view.nur-heftlager .panel:not(#heftlager-panel){ display:none; }
+  #heftlager-btn.heft-warnung{ background:#f3c7bb; color:#7a2f20; }
+  /* Alle Knöpfe im Marken-Grün statt schwarz/weiß (04.12.2026) */
+  .btn-secondary, .btn-logout{ background:#EEF4E0 !important; border:1px solid #cfe0a6 !important; color:#3f5316 !important; }
+  .btn-secondary:hover, .btn-logout:hover{ background:#e1ecc6 !important; border-color:var(--green-dark) !important; }
 
   .panel{
     background:#fff;
@@ -468,15 +476,16 @@
   #buchungsuebersicht-wrap .uebersicht-table td{ overflow-wrap:anywhere; }
 
   /* Ansicht "Nach Termin getrennt" (04.12.2026) */
-  .ansicht-schalter{ display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-bottom:16px; }
-  .ansicht-schalter button{ border:0; background:#fff; padding:8px 14px; font:inherit; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; }
-  .ansicht-schalter button + button{ border-left:1px solid var(--line); }
-  .ansicht-schalter button.aktiv{ background:var(--ink); color:#fff; }
+  .ansicht-schalter{ display:inline-flex; border:1px solid #cfe0a6; border-radius:10px; overflow:hidden; margin-bottom:16px; }
+  .ansicht-schalter button{ border:0; background:#EEF4E0; padding:8px 14px; font:inherit; font-size:13px; font-weight:600; color:#3f5316; cursor:pointer; }
+  .ansicht-schalter button:not(.aktiv):hover{ background:#e1ecc6; }
+  .ansicht-schalter button + button{ border-left:1px solid #cfe0a6; }
+  .ansicht-schalter button.aktiv{ background:var(--green); color:var(--ink); }
   .termin-reiterleiste{ display:flex; flex-direction:column; gap:10px; margin-bottom:18px; }
   .reiter-gruppe-name{ font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; margin-bottom:6px; }
   .reiter-reihe{ display:flex; flex-wrap:wrap; gap:8px; }
-  .termin-reiter{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:150px; max-width:230px; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:#fff; font:inherit; text-align:left; cursor:pointer; }
-  .termin-reiter:hover{ border-color:var(--ink); }
+  .termin-reiter{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:150px; max-width:230px; padding:9px 12px; border:1px solid #cfe0a6; border-radius:12px; background:#f6f9ee; font:inherit; text-align:left; cursor:pointer; }
+  .termin-reiter:hover{ border-color:var(--green-dark); background:#EEF4E0; }
   .termin-reiter .r-datum{ font-size:13.5px; font-weight:700; color:var(--ink); }
   .termin-reiter .r-titel{ font-size:11.5px; color:var(--muted); max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .termin-reiter .r-zahl{ font-size:12px; font-weight:600; color:var(--ink); margin-top:3px; }
@@ -484,10 +493,10 @@
   .termin-reiter.hat-offene .r-zahl::before{ content:"● "; color:#c99a06; }
   .termin-reiter.ist-vergangen{ opacity:.7; }
   .termin-reiter.ist-problem{ border-color:#e0a4a4; }
-  .termin-reiter.aktiv{ background:var(--ink); border-color:var(--ink); opacity:1; }
-  .termin-reiter.aktiv .r-datum, .termin-reiter.aktiv .r-zahl{ color:#fff; }
-  .termin-reiter.aktiv .r-titel{ color:rgba(255,255,255,.75); }
-  .termin-reiter.aktiv.ist-voll .r-zahl::after{ color:#cfe0a6; }
+  .termin-reiter.aktiv{ background:var(--green); border-color:var(--green-dark); opacity:1; }
+  .termin-reiter.aktiv .r-datum, .termin-reiter.aktiv .r-zahl{ color:var(--ink); }
+  .termin-reiter.aktiv .r-titel{ color:#3f5316; }
+  .termin-reiter.aktiv.ist-voll .r-zahl::after{ color:#3f5316; }
   .termin-inhalt{ border-top:2px solid var(--line); padding-top:16px; }
   .termin-kopf{ margin-bottom:12px; }
   .termin-kopf-titel{ font-size:18px; font-weight:700; color:var(--ink); }
@@ -578,7 +587,7 @@
 
   <div id="dashboard-view">
     <div class="top-row">
-      <div></div>
+      <button type="button" class="btn-primary" id="heftlager-btn" aria-pressed="false">Heftlager</button>
       <button type="button" class="btn-logout" id="logout-btn">Abmelden</button>
     </div>
 
@@ -1975,6 +1984,32 @@
     else if(vor) auswahl.value = vor.id;
   }
 
+  // Beschriftung des Knopfs: freier Bestand, bei Warnung rot hinterlegt.
+  var heftKnopfStand = null;
+  function heftKnopfText(){
+    var knopf = document.getElementById('heftlager-btn'), dash = document.getElementById('dashboard-view');
+    if(!knopf) return;
+    if(dash && dash.classList.contains('nur-heftlager')){ knopf.textContent = '← Zurück zur Übersicht'; knopf.classList.remove('heft-warnung'); return; }
+    var b = heftKnopfStand;
+    knopf.textContent = b ? 'Heftlager · ' + b.frei + ' frei' : 'Heftlager';
+    knopf.classList.toggle('heft-warnung', !!(b && (b.warnung || b.frei < 0)));
+    knopf.title = b ? 'Im Lager ' + b.imLager + ', reserviert ' + b.reserviert + ', frei ' + b.frei + (b.warnung ? ' – nachdrucken' : '') : '';
+  }
+
+  // Knopf „Heftlager“ oben: zeigt nur das Heftlager, zweiter Klick zurück zur Übersicht.
+  (function(){
+    var knopf = document.getElementById('heftlager-btn');
+    var dash = document.getElementById('dashboard-view');
+    if(!knopf || !dash) return;
+    knopf.addEventListener('click', function(){
+      var an = !dash.classList.contains('nur-heftlager');
+      dash.classList.toggle('nur-heftlager', an);
+      heftKnopfText();
+      knopf.setAttribute('aria-pressed', an ? 'true' : 'false');
+      window.scrollTo(0, 0);
+    });
+  })();
+
   function ladeHeftlager(){
     api('heftlager').then(function(r){
       if(!r.data.ok){
@@ -1988,6 +2023,8 @@
   }
 
   function renderHeftlager(b, bewegungen){
+    heftKnopfStand = b;
+    heftKnopfText();
     function kachel(label, zahl, dazu, erkl, klasse){
       return '<div class="uebersicht-stat ' + (klasse || '') + '" title="' + escapeHtml(erkl) + '"><div class="label">' + label + '</div><div class="zahl">' + zahl + '</div><div class="dazu">' + dazu + '</div></div>';
     }
