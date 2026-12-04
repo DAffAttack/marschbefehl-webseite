@@ -435,6 +435,42 @@
   #buchungsuebersicht-wrap .uebersicht-table{ table-layout:fixed; }
   #buchungsuebersicht-wrap .uebersicht-table td{ overflow-wrap:anywhere; }
 
+  /* Ansicht "Nach Termin getrennt" (04.12.2026) */
+  .ansicht-schalter{ display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-bottom:16px; }
+  .ansicht-schalter button{ border:0; background:#fff; padding:8px 14px; font:inherit; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; }
+  .ansicht-schalter button + button{ border-left:1px solid var(--line); }
+  .ansicht-schalter button.aktiv{ background:var(--ink); color:#fff; }
+  .termin-reiterleiste{ display:flex; flex-direction:column; gap:10px; margin-bottom:18px; }
+  .reiter-gruppe-name{ font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; margin-bottom:6px; }
+  .reiter-reihe{ display:flex; flex-wrap:wrap; gap:8px; }
+  .termin-reiter{ display:flex; flex-direction:column; align-items:flex-start; gap:1px; min-width:150px; max-width:230px; padding:9px 12px; border:1px solid var(--line); border-radius:12px; background:#fff; font:inherit; text-align:left; cursor:pointer; }
+  .termin-reiter:hover{ border-color:var(--ink); }
+  .termin-reiter .r-datum{ font-size:13.5px; font-weight:700; color:var(--ink); }
+  .termin-reiter .r-titel{ font-size:11.5px; color:var(--muted); max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .termin-reiter .r-zahl{ font-size:12px; font-weight:600; color:var(--ink); margin-top:3px; }
+  .termin-reiter.ist-voll .r-zahl::after{ content:" · voll"; color:#3f5316; }
+  .termin-reiter.hat-offene .r-zahl::before{ content:"● "; color:#c99a06; }
+  .termin-reiter.ist-vergangen{ opacity:.7; }
+  .termin-reiter.ist-problem{ border-color:#e0a4a4; }
+  .termin-reiter.aktiv{ background:var(--ink); border-color:var(--ink); opacity:1; }
+  .termin-reiter.aktiv .r-datum, .termin-reiter.aktiv .r-zahl{ color:#fff; }
+  .termin-reiter.aktiv .r-titel{ color:rgba(255,255,255,.75); }
+  .termin-reiter.aktiv.ist-voll .r-zahl::after{ color:#cfe0a6; }
+  .termin-inhalt{ border-top:2px solid var(--line); padding-top:16px; }
+  .termin-kopf{ margin-bottom:12px; }
+  .termin-kopf-titel{ font-size:18px; font-weight:700; color:var(--ink); }
+  .termin-kopf-unter{ font-size:13px; color:var(--muted); margin-top:2px; }
+  .termin-zahlen{ margin-bottom:16px; }
+  .termin-zahlen .uebersicht-stat{ flex:1 1 120px; min-width:120px; }
+  .termin-zahlen .zahl .von{ font-size:18px; color:var(--muted); font-weight:600; }
+  .termin-zahlen .uebersicht-stat.ist-voll{ background:#EEF4E0; border-color:#cfe0a6; }
+  .termin-zahlen .uebersicht-stat.ist-kfz{ background:#EEF1F6; border-color:#c9d3e3; }
+  .termin-zahlen .uebersicht-stat .muted{ color:var(--muted); }
+  .kfz-marke{ display:inline-block; font-size:.75rem; font-weight:600; color:#2f4a73; background:#EEF1F6; border-radius:6px; padding:1px 6px; margin-top:2px; }
+  .termin-inaktive{ margin-top:14px; font-size:13px; }
+  .termin-inaktive summary{ cursor:pointer; color:var(--muted); font-weight:600; padding:6px 0; }
+  .termin-inaktive .uebersicht-table{ opacity:.75; }
+
   .state-note{
     padding:24px;
     background:#fff;
@@ -489,7 +525,7 @@
 
     <div class="panel">
       <h2>Buchungsübersicht</h2>
-      <p class="panel-sub">Alle Buchungen über alle Führungen hinweg, auf einen Blick.</p>
+      <p class="panel-sub">Jeder Termin für sich: Buchungen, Plätze, Geld, Hefte und Fahrzeuge. Oben umschalten auf „Alles in einer Liste“ für die bisherige Gesamtansicht.</p>
       <div id="buchungsuebersicht-wrap">
         <div class="state-note">Wird geladen …</div>
       </div>
@@ -982,9 +1018,9 @@
           var row = btn.closest('.buchung-row');
           var buchungId = row.getAttribute('data-id');
           if(!confirm('Diese Buchung wirklich stornieren? Der Platz wird wieder freigegeben.')) return;
-          btn.disabled = true;
           var wahl = stornoAbfragen(btn.getAttribute('data-status') || '');
           if(!wahl) return;
+          btn.disabled = true;
           api('cancel-buchung', wahl.mitId(buchungId)).then(function(r){
             if(r.status === 401){ goToLogin(); return; }
             if(!r.data.ok){ alert(r.data.error || 'Stornierung fehlgeschlagen.'); btn.disabled = false; return; }
@@ -992,6 +1028,7 @@
           });
         });
       });
+      mailErneutBinden(buchungenListEl);
     }
     renderBuchungen();
 
@@ -1429,7 +1466,200 @@
     '</div>';
   }
 
+  // Zwei Ansichten der Buchungsübersicht (04.12.2026): "Nach Termin" trennt jede
+  // Veranstaltung in einen eigenen Reiter mit eigenen Zahlen (Plätze, Geld, Personen,
+  // Hefte, Kfz). "Alles in einer Liste" ist die bisherige Gesamttabelle und bleibt
+  // erhalten. Die Wahl merkt sich der Browser.
+  var ANSICHT_KEY = 'verwaltung_ansicht';
+  var TERMIN_KEY = 'verwaltung_termin';
+  function gespeichert(key, standard){ try { return localStorage.getItem(key) || standard; } catch(e){ return standard; } }
+  function speichern(key, wert){ try { localStorage.setItem(key, wert); } catch(e){ /* egal */ } }
+  var letzteDaten = null;
+
+  function stornoKnoepfeBinden(wurzel){
+    wurzel.querySelectorAll('.btn-cancel-buchung-uebersicht').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var row = btn.closest('tr');
+        var buchungId = row.getAttribute('data-buchung-id');
+        var wahl = stornoAbfragen(btn.getAttribute('data-status') || '');
+        if(!wahl) return;
+        btn.disabled = true;
+        api('cancel-buchung', wahl.mitId(buchungId)).then(function(r){
+          if(r.status === 401){ goToLogin(); return; }
+          if(!r.data.ok){ alert(r.data.error || 'Stornierung fehlgeschlagen.'); btn.disabled = false; return; }
+          ladeFuehrungen();
+        });
+      });
+    });
+    mailErneutBinden(wurzel);
+  }
+
   function renderBuchungsuebersicht(fuehrungen, termine, buchungen){
+    letzteDaten = {fuehrungen:fuehrungen, termine:termine, buchungen:buchungen};
+    var ansicht = gespeichert(ANSICHT_KEY, 'termin');
+    uebersichtWrap.innerHTML =
+      '<div class="ansicht-schalter" role="tablist">' +
+        '<button type="button" data-ansicht="termin" class="' + (ansicht === 'termin' ? 'aktiv' : '') + '">Nach Termin getrennt</button>' +
+        '<button type="button" data-ansicht="liste" class="' + (ansicht === 'liste' ? 'aktiv' : '') + '">Alles in einer Liste</button>' +
+      '</div><div class="ansicht-inhalt"></div>';
+    uebersichtWrap.querySelectorAll('.ansicht-schalter button').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        speichern(ANSICHT_KEY, btn.getAttribute('data-ansicht'));
+        renderBuchungsuebersicht(letzteDaten.fuehrungen, letzteDaten.termine, letzteDaten.buchungen);
+      });
+    });
+    var ziel = uebersichtWrap.querySelector('.ansicht-inhalt');
+    if(ansicht === 'liste') renderGesamtliste(ziel, fuehrungen, termine, buchungen);
+    else renderNachTermin(ziel, fuehrungen, termine, buchungen);
+  }
+
+  // ---- Ansicht "Nach Termin getrennt" ----
+  function renderNachTermin(ziel, fuehrungen, termine, buchungen){
+    var fuehrungById = {};
+    fuehrungen.forEach(function(f){ fuehrungById[f.id] = f; });
+    var terminById = {};
+    termine.forEach(function(t){ terminById[t.id] = t; });
+
+    function zeitVon(t){ return new Date(t.datumIso + 'T' + t.uhrzeit).getTime(); }
+    function personen(l){ return l.reduce(function(s, b){ return s + (b.personen || 0); }, 0); }
+    function hefte(l){ return l.reduce(function(s, b){ return s + (b.hefte || 0); }, 0); }
+    function betragVon(b){
+      if(typeof b.betragCent === 'number') return b.betragCent;
+      var t = terminById[b.terminId];
+      var f = t ? fuehrungById[t.fuehrungId] : null;
+      return f && typeof f.preisProPerson === 'number' ? Math.round(f.preisProPerson * 100) * (b.personen || 0) : 0;
+    }
+    function betrag(l){ return l.reduce(function(s, b){ return s + betragVon(b); }, 0); }
+    function euro(cent){ return (cent / 100).toLocaleString('de-DE', {minimumFractionDigits: cent % 100 ? 2 : 0, maximumFractionDigits: 2}) + ' €'; }
+    function mz(n, eins, viele){ return n + ' ' + (n === 1 ? eins : viele); }
+    function datumKurz(t){
+      var d = new Date(t.datumIso + 'T' + t.uhrzeit + ':00');
+      if(isNaN(d.getTime())) return t.datumIso;
+      return ['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()] + ' ' + ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
+    }
+
+    // Buchungen je Termin einsammeln. Buchungen ohne auffindbaren Termin bekommen einen eigenen Reiter.
+    var jeTermin = {};
+    buchungen.forEach(function(b){
+      var id = terminById[b.terminId] ? b.terminId : '__ohne__';
+      (jeTermin[id] = jeTermin[id] || []).push(b);
+    });
+
+    var kommende = termine.filter(function(t){ return !t.istVergangenheit; }).sort(function(a, b){ return zeitVon(a) - zeitVon(b); });
+    // Vergangene nur, wenn dort gebucht wurde; neueste zuerst.
+    var vergangene = termine.filter(function(t){ return t.istVergangenheit && jeTermin[t.id]; }).sort(function(a, b){ return zeitVon(b) - zeitVon(a); });
+
+    if(!kommende.length && !vergangene.length && !jeTermin.__ohne__){
+      ziel.innerHTML = '<div class="state-note">Noch keine Termine und keine Buchungen vorhanden.</div>';
+      return;
+    }
+
+    var reiter = kommende.concat(vergangene).map(function(t){ return t.id; });
+    if(jeTermin.__ohne__) reiter.push('__ohne__');
+    var gewaehlt = gespeichert(TERMIN_KEY, '');
+    if(reiter.indexOf(gewaehlt) < 0) gewaehlt = reiter[0];
+
+    function reiterKnopf(id){
+      var liste = (jeTermin[id] || []).filter(function(b){ return !istInaktiv(b); });
+      var oben, unten, zahl, klasse = id === gewaehlt ? ' aktiv' : '';
+      if(id === '__ohne__'){
+        oben = 'Termin gelöscht'; unten = 'Buchungen ohne Termin'; zahl = liste.length + ' Buch.';
+        klasse += ' ist-problem';
+      } else {
+        var t = terminById[id], f = fuehrungById[t.fuehrungId];
+        oben = datumKurz(t) + ', ' + escapeHtml(t.uhrzeit);
+        unten = f ? escapeHtml(f.titel) : 'Führung unbekannt';
+        var belegt = personen(liste);
+        zahl = belegt + ' / ' + t.maxPersonen;
+        if(t.istVergangenheit) klasse += ' ist-vergangen';
+        else if(belegt >= t.maxPersonen) klasse += ' ist-voll';
+        if(liste.some(function(b){ return (b.status || 'bezahlt') !== 'bezahlt'; })) klasse += ' hat-offene';
+      }
+      return '<button type="button" class="termin-reiter' + klasse + '" data-termin="' + id + '" title="' + unten + '">' +
+        '<span class="r-datum">' + oben + '</span>' +
+        '<span class="r-titel">' + unten + '</span>' +
+        '<span class="r-zahl">' + zahl + '</span>' +
+      '</button>';
+    }
+
+    var leiste = '<div class="termin-reiterleiste">' +
+      (kommende.length ? '<div class="reiter-gruppe"><div class="reiter-gruppe-name">Kommende Termine</div><div class="reiter-reihe">' + kommende.map(function(t){ return reiterKnopf(t.id); }).join('') + '</div></div>' : '') +
+      (vergangene.length || jeTermin.__ohne__ ? '<div class="reiter-gruppe"><div class="reiter-gruppe-name">Vergangen</div><div class="reiter-reihe">' + vergangene.map(function(t){ return reiterKnopf(t.id); }).join('') + (jeTermin.__ohne__ ? reiterKnopf('__ohne__') : '') + '</div></div>' : '') +
+    '</div>';
+
+    // Inhalt des gewählten Termins
+    var alle = (jeTermin[gewaehlt] || []).slice().sort(function(a, b){ return new Date(a.erstelltAm || 0) - new Date(b.erstelltAm || 0); });
+    var aktive = alle.filter(function(b){ return !istInaktiv(b); });
+    var inaktive = alle.filter(istInaktiv);
+    var bezahlt = aktive.filter(function(b){ return (b.status || 'bezahlt') === 'bezahlt'; });
+    var offen = aktive.filter(function(b){ return (b.status || 'bezahlt') !== 'bezahlt'; });
+    var kfz = aktive.filter(function(b){ return b.fahrzeug === 'eigen'; });
+    var kfzOffen = kfz.filter(function(b){ return (b.status || 'bezahlt') !== 'bezahlt'; }).length;
+    var mitfahrer = personen(aktive.filter(function(b){ return b.fahrzeug === 'mitfahrer'; }));
+    var ohneAngabe = aktive.filter(function(b){ return b.fahrzeug !== 'eigen' && b.fahrzeug !== 'mitfahrer'; }).length;
+
+    var kopf = '';
+    if(gewaehlt === '__ohne__'){
+      kopf = '<div class="termin-kopf"><div class="termin-kopf-titel">Buchungen ohne Termin</div><div class="termin-kopf-unter">Der Termin dieser Buchungen wurde gelöscht oder verlegt. Bitte prüfen.</div></div>';
+    } else {
+      var t = terminById[gewaehlt], f = fuehrungById[t.fuehrungId];
+      var belegt = personen(aktive), frei = Math.max(0, t.maxPersonen - belegt);
+      kopf = '<div class="termin-kopf">' +
+        '<div class="termin-kopf-titel">' + escapeHtml(formatDatum(t.datumIso, t.uhrzeit)) + (t.istVergangenheit ? ' <span class="muted" style="font-weight:400; font-size:13px;">(vergangen)</span>' : '') + '</div>' +
+        '<div class="termin-kopf-unter">' + (f ? escapeHtml(f.titel) : 'Führung unbekannt') + '</div>' +
+      '</div>' +
+      '<div class="uebersicht-summary termin-zahlen">' +
+        '<div class="uebersicht-stat' + (frei === 0 ? ' ist-voll' : '') + '" title="Belegte Plätze aus bezahlten und noch offenen Buchungen. Verfallene und stornierte zählen nicht.">' +
+          '<div class="label">Plätze</div><div class="zahl">' + belegt + '<span class="von"> / ' + t.maxPersonen + '</span></div>' +
+          kapazitaetsBalkenHtml(belegt, t.maxPersonen) +
+          '<div class="dazu">' + (frei === 0 ? 'ausgebucht' : mz(frei, 'Platz', 'Plätze') + ' frei') + '</div></div>' +
+        '<div class="uebersicht-stat ist-bezahlt" title="Buchungen dieses Termins, bei denen das Geld eingegangen ist. Betrag vor Abzug der Gebühren.">' +
+          '<div class="label">Bezahlt</div><div class="zahl">' + bezahlt.length + '</div><div class="geld">' + euro(betrag(bezahlt)) + '</div><div class="dazu">' + mz(personen(bezahlt), 'Person', 'Personen') + '</div></div>' +
+        '<div class="uebersicht-stat ist-offen' + (offen.length ? ' hat-offene' : '') + '" title="' + (offen.length ? 'Platz belegt, Geld fehlt noch.' : 'Keine Buchung dieses Termins wartet auf Geld.') + '">' +
+          '<div class="label">Noch offen</div><div class="zahl">' + offen.length + '</div><div class="geld">' + euro(betrag(offen)) + '</div><div class="dazu">' + mz(personen(offen), 'Person', 'Personen') + '</div></div>' +
+        '<div class="uebersicht-stat ist-kfz" title="Jede Buchung mit eigenem Kfz bringt ein Fahrzeug in die Kolonne. Mitfahrer bringen keins mit.">' +
+          '<div class="label">Fahrzeuge</div><div class="zahl">' + kfz.length + '</div>' +
+          '<div class="dazu">' + (mitfahrer ? mz(mitfahrer, 'Mitfahrer', 'Mitfahrer') : 'keine Mitfahrer') + (kfzOffen ? '<br>' + kfzOffen + ' davon mit offener Zahlung' : '') + (ohneAngabe ? '<br>' + mz(ohneAngabe, 'Buchung', 'Buchungen') + ' ohne Angabe' : '') + '</div></div>' +
+        '<div class="uebersicht-stat" title="Bestellte Hefte „Die Akte zur Führung“ aus bezahlten und offenen Buchungen. So viele drucken.">' +
+          '<div class="label">Hefte</div><div class="zahl">' + hefte(aktive) + '</div><div class="dazu">' + (hefte(aktive) ? 'drucken' : 'keine bestellt') + '</div></div>' +
+      '</div>';
+    }
+
+    function tabelle(liste){
+      return '<table class="uebersicht-table termin-tabelle"><thead><tr>' +
+        '<th style="width:24%;">Gast</th><th style="width:26%;">Kontakt</th><th style="width:14%;">Pers. &amp; Kfz</th><th style="width:20%;">Zahlung</th><th style="width:16%;"></th>' +
+      '</tr></thead><tbody>' +
+      liste.map(function(b){
+        return '<tr data-buchung-id="' + b.id + '">' +
+          '<td>' + nummerText(b) + '<br><strong>' + escapeHtml(b.name) + '</strong><br>' + statusBadge(b) + '</td>' +
+          '<td>' + escapeHtml(b.email).replace('@', '@<wbr>') + (b.telefon ? '<br><span class="muted" style="font-size:.85rem;">' + escapeHtml(b.telefon) + '</span>' : '') + '</td>' +
+          '<td><strong>' + mz(b.personen || 0, 'Person', 'Personen') + '</strong>' +
+            (b.fahrzeug === 'eigen' ? '<br><span class="kfz-marke">eigenes Kfz</span>' : b.fahrzeug === 'mitfahrer' ? '<br><span class="muted" style="font-size:.8rem;">Mitfahrer</span>' : '') +
+            (b.hefte > 0 ? '<br><span style="color:#5d7a23; font-size:.8rem; font-weight:600;">+ ' + mz(b.hefte, 'Heft', 'Hefte') + '</span>' : '') +
+            (b.vorab ? '<br><span class="muted" style="font-size:.8rem;">Vorab (Mitglied)</span>' : '') + '</td>' +
+          '<td>' + zahlartText(b) + '<br><span class="muted" style="font-size:.8rem;">gebucht ' + gebuchtAmText(b) + '</span></td>' +
+          '<td><div style="display:flex; flex-direction:column; align-items:stretch; gap:6px;">' + rechnungLink(b) + mailErneutKnopf(b) + (istInaktiv(b) ? '' : '<button type="button" class="btn-secondary btn-cancel-buchung-uebersicht" data-status="' + (b.status || 'bezahlt') + '">Stornieren</button>') + '</div></td>' +
+        '</tr>';
+      }).join('') +
+      '</tbody></table>';
+    }
+
+    var inhalt = kopf +
+      (aktive.length ? tabelle(aktive) : '<div class="state-note">Für diesen Termin gibt es noch keine Buchung.</div>') +
+      (inaktive.length ? '<details class="termin-inaktive"><summary>Nicht mitgezählt: ' + mz(inaktive.length, 'Buchung', 'Buchungen') + ' (verfallen, storniert oder erstattet) anzeigen</summary>' + tabelle(inaktive) + '</details>' : '');
+
+    ziel.innerHTML = leiste + '<div class="termin-inhalt">' + inhalt + '</div>';
+    ziel.querySelectorAll('.termin-reiter').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        speichern(TERMIN_KEY, btn.getAttribute('data-termin'));
+        renderNachTermin(ziel, fuehrungen, termine, buchungen);
+      });
+    });
+    stornoKnoepfeBinden(ziel);
+  }
+
+  // ---- Ansicht "Alles in einer Liste" (bisherige Gesamttabelle) ----
+  function renderGesamtliste(uebersichtWrap, fuehrungen, termine, buchungen){
     if(buchungen.length === 0){
       uebersichtWrap.innerHTML = '<div class="state-note">Noch keine Buchungen vorhanden.</div>';
       return;
@@ -1516,21 +1746,7 @@
       kfzJeTagHtml(zeilen);
 
     uebersichtWrap.innerHTML = html;
-
-    uebersichtWrap.querySelectorAll('.btn-cancel-buchung-uebersicht').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        var row = btn.closest('tr');
-        var buchungId = row.getAttribute('data-buchung-id');
-        var wahl = stornoAbfragen(btn.getAttribute('data-status') || '');
-        if(!wahl) return;
-        btn.disabled = true;
-        api('cancel-buchung', wahl.mitId(buchungId)).then(function(r){
-          if(r.status === 401){ goToLogin(); return; }
-          if(!r.data.ok){ alert(r.data.error || 'Stornierung fehlgeschlagen.'); btn.disabled = false; return; }
-          ladeFuehrungen();
-        });
-      });
-    });
+    stornoKnoepfeBinden(uebersichtWrap);
   }
 
   function ladeFuehrungen(){
