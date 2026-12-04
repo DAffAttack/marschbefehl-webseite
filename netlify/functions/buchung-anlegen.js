@@ -18,6 +18,7 @@ const {
   terminDatumZeit,
   findFuehrung,
   belegtePersonen,
+  buchbarePlaetze,
   neueId,
   neueBuchungsnummer,
   protokoll,
@@ -125,7 +126,7 @@ exports.handler = async (event) => {
       }
 
       const belegt = belegtePersonen(state, terminId);
-      const frei = termin.maxPersonen - belegt;
+      const frei = buchbarePlaetze(termin) - belegt;
       if (personen > frei) {
         return {
           ok: false,
@@ -177,7 +178,7 @@ exports.handler = async (event) => {
         buchung,
         fuehrung: { id: fuehrung.id, titel: fuehrung.titel },
         termin: { datumIso: termin.datumIso, uhrzeit: termin.uhrzeit },
-        verfuegbarkeitDanach: verfuegbarkeitsStatus(frei - personen, termin.maxPersonen),
+        verfuegbarkeitDanach: verfuegbarkeitsStatus(frei - personen, buchbarePlaetze(termin)),
       };
     }, {
       // Erst zufrieden, wenn die eigene Buchung im frisch gelesenen Stand steht.

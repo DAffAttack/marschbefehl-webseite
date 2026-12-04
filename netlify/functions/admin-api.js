@@ -17,7 +17,7 @@
 //   Datum/Uhrzeit/max. Personen — kein eigenes Preisfeld mehr.
 
 const crypto = require('crypto');
-const { withState, readState, belegtePersonen, terminDatumZeit, findFuehrung, neueId, getBilderStore, blobsVerbinden, protokoll, speicherIstLive } = require('./_lib/store');
+const { withState, readState, belegtePersonen, buchbarePlaetze, terminDatumZeit, findFuehrung, neueId, getBilderStore, blobsVerbinden, protokoll, speicherIstLive } = require('./_lib/store');
 const { testUeberweisungEingang, zahlartErmitteln } = require('./_lib/zahlung');
 const {
   json,
@@ -85,12 +85,14 @@ function terminAdminFeld(t, state) {
     datumIso: t.datumIso,
     uhrzeit: t.uhrzeit,
     maxPersonen: t.maxPersonen,
+    // Für Gäste buchbar (freigeschaltet), höchstens maxPersonen. Ohne Angabe = alle.
+    freigeschaltet: buchbarePlaetze(t),
     belegtePersonen: belegt,
     // Hefte, die für diesen Termin gedruckt werden müssen (bezahlt, in Prüfung, Überweisung offen).
     hefteBestellt: state.buchungen
       .filter((b) => b.terminId === t.id && ['bezahlt', 'pruefen', 'wartet-ueberweisung'].includes(b.status || 'bezahlt'))
       .reduce((sum, b) => sum + hefteVon(b), 0),
-    freiePlaetze: Math.max(0, t.maxPersonen - belegt),
+    freiePlaetze: Math.max(0, buchbarePlaetze(t) - belegt),
     istVergangenheit: terminDatumZeit(t).getTime() < Date.now(),
     status: t.status || 'offen',
     absageGrund: t.absageGrund || '',
@@ -502,6 +504,35 @@ exports.handler = async (event) => {
       return json(200, result);
     }
 
+    // Plätze freischalten (04.12.2026): Wie viele der maxPersonen Gäste buchen können.
+    // Nie unter die schon belegten Plätze, nie über maxPersonen.
+    if (action === 'freischalten') {
+      const terminId = typeof body.terminId === 'string' ? body.terminId.trim() : '';
+      const anzahl = Number(body.freigeschaltet);
+      if (!terminId) return errorResponse(400, 'Kein Termin angegeben.');
+      if (!Number.isInteger(anzahl) || anzahl < 0) return errorResponse(400, 'Bitte eine ganze Zahl ab 0 angeben.');
+      const result = await withState((state) => {
+        const termin = state.termine.find((t) => t.id === terminId);
+        if (!termin) return { ok: false, status: 404, error: 'Termin nicht gefunden.' };
+        if (terminDatumZeit(termin).getTime() < Date.now()) {
+          return { ok: false, status: 400, error: 'Vergangene Termine können nicht mehr bearbeitet werden.' };
+        }
+        const belegt = belegtePersonen(state, terminId);
+        if (anzahl > termin.maxPersonen) {
+          return { ok: false, status: 400, error: `Höchstens ${termin.maxPersonen} Plätze (Höchstzahl des Termins). Mehr geht über „Bearbeiten“ → Max. Personen.` };
+        }
+        if (anzahl < belegt) {
+          return { ok: false, status: 400, error: `Es sind schon ${belegt} Plätze belegt. Weniger lassen sich nicht freischalten.` };
+        }
+        const vorher = buchbarePlaetze(termin);
+        termin.freigeschaltet = anzahl;
+        protokoll(state, { art: 'plaetze-freigeschaltet', terminId, text: vorher + ' → ' + anzahl + ' von ' + termin.maxPersonen });
+        return { ok: true, termin: terminAdminFeld(termin, state) };
+      });
+      if (!result.ok) return errorResponse(result.status || 400, result.error);
+      return json(200, result);
+    }
+
     if (action === 'edit-termin') {
       const terminId = typeof body.terminId === 'string' ? body.terminId.trim() : '';
       const maxPersonen = Number(body.maxPersonen);
@@ -529,6 +560,8 @@ exports.handler = async (event) => {
           const vorabFehler = vorabSetzen(termin, body.fuerAlleAb);
           if (vorabFehler) return { ok: false, status: 400, error: vorabFehler };
         }
+        // Wer die Höchstzahl senkt, senkt die freigeschalteten Plätze mit.
+        if (Number.isInteger(termin.freigeschaltet) && termin.freigeschaltet > maxPersonen) termin.freigeschaltet = maxPersonen;
         termin.maxPersonen = maxPersonen;
         return { ok: true, termin };
       });

@@ -13,7 +13,7 @@
 // Rückgabe immer 200 nach erfolgreicher Verarbeitung, auch wenn wir das Ereignis nicht
 // brauchen — sonst versucht Stripe es tagelang erneut.
 
-const { withState, protokoll, ereignisSchonVerarbeitet, ereignisMerken, blobsVerbinden, ueberweisungFrist, belegtPlatz } = require('./_lib/store');
+const { withState, protokoll, ereignisSchonVerarbeitet, ereignisMerken, blobsVerbinden, ueberweisungFrist, belegtPlatz, buchbarePlaetze } = require('./_lib/store');
 const { buchungStornieren } = require('./_lib/storno');
 const { mailSenden, kopieAn } = require('./_lib/mail');
 const { webhookEreignisLesen, ueberweisungDetails, WAEHRUNG } = require('./_lib/zahlung');
@@ -61,7 +61,7 @@ function sitzungVerarbeiten(state, ereignis, ueberweisung) {
       const belegtAndere = state.buchungen
         .filter((x) => x.id !== b.id && x.terminId === b.terminId && belegtPlatz(x, jetzt))
         .reduce((sum, x) => sum + x.personen, 0);
-      const frei = termin.maxPersonen - belegtAndere;
+      const frei = buchbarePlaetze(termin) - belegtAndere;
       if (b.personen > frei) {
         // Geld ist da, Platz nicht: als bezahlt festhalten (damit storno.js erstatten kann)
         // und gleich nach dem Speichern automatisch erstatten.
@@ -139,7 +139,7 @@ function guthabenVerarbeiten(state, ereignis) {
       const belegt = state.buchungen
         .filter((x) => x.terminId === b.terminId && belegtPlatz(x, jetzt))
         .reduce((sum, x) => sum + x.personen, 0);
-      frei = Math.max(0, termin.maxPersonen - belegt);
+      frei = Math.max(0, buchbarePlaetze(termin) - belegt);
     }
     return { id: b.id, nummer: b.nummer, name: b.name, email: b.email, personen: b.personen, betragCent: b.betragCent, status: b.status, frei };
   });

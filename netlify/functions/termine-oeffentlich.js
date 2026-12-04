@@ -7,7 +7,7 @@
 // Der Preis pro Person liegt seit dem Führungen/Termine-Umbau NICHT mehr am Termin,
 // sondern an der übergeordneten Führung — wird hier für die Anzeige mit eingeblendet.
 
-const { readState, belegtePersonen, terminDatumZeit, findFuehrung, verfuegbarkeitsStatus, blobsVerbinden, vorabAktiv } = require('./_lib/store');
+const { readState, belegtePersonen, buchbarePlaetze, terminDatumZeit, findFuehrung, verfuegbarkeitsStatus, blobsVerbinden, vorabAktiv } = require('./_lib/store');
 const { json, errorResponse, istGueltigeId } = require('./_lib/http');
 const { heftAngebot, HEFT_MAX } = require('./_lib/heft');
 
@@ -31,7 +31,7 @@ exports.handler = async (event) => {
       .filter((t) => t.status !== 'abgesagt')
       .map((t) => {
         const belegt = belegtePersonen(state, t.id);
-        const frei = Math.max(0, t.maxPersonen - belegt);
+        const frei = Math.max(0, buchbarePlaetze(t) - belegt);
         const fuehrung = findFuehrung(state, t.fuehrungId);
         return {
           id: t.id,
@@ -45,7 +45,7 @@ exports.handler = async (event) => {
           // Bewusst KEINE exakte Zahl (freiePlaetze/maxPersonen) mehr nach außen --
           // nur noch ein Ampel-Status. Intern bleibt die genaue Zahl weiterhin
           // Grundlage der Kapazitätsprüfung beim Buchen (siehe buchung-erstellen.js).
-          verfuegbarkeit: verfuegbarkeitsStatus(frei, t.maxPersonen),
+          verfuegbarkeit: verfuegbarkeitsStatus(frei, buchbarePlaetze(t)),
           ausgebucht: frei <= 0,
           // Der Vorab-Code selbst geht nie nach außen, nur dass einer nötig ist.
           vorab: vorabAktiv(t),

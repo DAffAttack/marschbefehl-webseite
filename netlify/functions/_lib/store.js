@@ -292,6 +292,17 @@ function belegtePersonen(state, terminId) {
     .reduce((sum, b) => sum + b.personen, 0);
 }
 
+// Freigeschaltete Plätze (04.12.2026): Nur so viele Plätze sind buchbar, wie in der
+// Verwaltung freigeschaltet sind, höchstens maxPersonen. Ohne Angabe (alle Termine
+// von vorher) ist alles freigeschaltet. Diese Zahl ist die Grenze beim Buchen,
+// beim Zahlungseingang und für die öffentliche Ampel.
+function buchbarePlaetze(termin) {
+  const max = Number(termin.maxPersonen) || 0;
+  const f = Number(termin.freigeschaltet);
+  if (termin.freigeschaltet === undefined || termin.freigeschaltet === null || !Number.isInteger(f) || f < 0) return max;
+  return Math.min(max, f);
+}
+
 function terminDatumZeit(termin) {
   return new Date(`${termin.datumIso}T${termin.uhrzeit}:00`);
 }
@@ -338,6 +349,7 @@ module.exports = {
   withState,
   readState,
   belegtePersonen,
+  buchbarePlaetze,
   verfuegbarkeitsStatus,
   terminDatumZeit,
   findFuehrung,
