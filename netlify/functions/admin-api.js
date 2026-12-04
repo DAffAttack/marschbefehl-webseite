@@ -33,6 +33,7 @@ const { nachZahlung } = require('./_lib/nachzahlung');
 const { buchungStornieren, terminAbsagen, aktiv: buchungAktiv } = require('./_lib/storno');
 const { abgleichDurchfuehren } = require('./_lib/abgleich');
 const { hefteVon } = require('./_lib/heft');
+const { lagerErgaenzen, bestandBerechnen, bewegungAusBody } = require('./_lib/heftlager');
 
 const KURZBESCHREIBUNG_MAX = 100;
 const LANGBESCHREIBUNG_MAX = 5000;
@@ -629,6 +630,53 @@ exports.handler = async (event) => {
       // Seit E5: Storno über storno.js — mit Erstattung (Vorgabe) oder ohne (body.erstatten === false),
       // Datensatz bleibt erhalten, Gast bekommt eine Mail.
       const result = await buchungStornieren(buchungId, { erstatten: body.erstatten !== false, grund: typeof body.grund === 'string' ? body.grund.trim().slice(0, 300) : '' });
+      if (!result.ok) return errorResponse(result.status || 400, result.error);
+      return json(200, result);
+    }
+
+    // ---------------- Heftlager (04.12.2026) ----------------
+
+    if (action === 'heftlager') {
+      const state = await readState();
+      const lager = lagerErgaenzen(state);
+      const bewegungen = lager.bewegungen.slice().sort((a, b) => (b.datum + b.erstelltAm).localeCompare(a.datum + a.erstelltAm));
+      return json(200, { ok: true, bestand: bestandBerechnen(state), bewegungen });
+    }
+    if (action === 'heftlager-buchen') {
+      const result = await withState((state) => {
+        const lager = lagerErgaenzen(state);
+        const r = bewegungAusBody(body, state);
+        if (r.fehler) return { ok: false, status: 400, error: r.fehler };
+        const bewegung = { id: neueId(), ...r.bewegung, erstelltAm: new Date().toISOString() };
+        lager.bewegungen.push(bewegung);
+        protokoll(state, { art: 'heftlager-' + bewegung.art, terminId: bewegung.terminId || undefined, text: bewegung.menge + (bewegung.menge === 1 ? ' Heft' : ' Hefte') + (bewegung.notiz ? ' · ' + bewegung.notiz : '') });
+        return { ok: true, bewegung };
+      });
+      if (!result.ok) return errorResponse(result.status || 400, result.error);
+      return json(200, result);
+    }
+    if (action === 'heftlager-loeschen') {
+      const id = typeof body.id === 'string' ? body.id.trim() : '';
+      if (!id) return errorResponse(400, 'Kein Eintrag angegeben.');
+      const result = await withState((state) => {
+        const lager = lagerErgaenzen(state);
+        const idx = lager.bewegungen.findIndex((b) => b.id === id);
+        if (idx === -1) return { ok: false, status: 404, error: 'Eintrag nicht gefunden.' };
+        const [weg] = lager.bewegungen.splice(idx, 1);
+        protokoll(state, { art: 'heftlager-geloescht', text: weg.art + ' vom ' + weg.datum + ': ' + weg.menge });
+        return { ok: true };
+      });
+      if (!result.ok) return errorResponse(result.status || 400, result.error);
+      return json(200, result);
+    }
+    if (action === 'heftlager-warngrenze') {
+      const roh = body.warnGrenze;
+      const wert = roh === null || roh === '' || roh === undefined ? null : Number(roh);
+      if (wert !== null && !(Number.isInteger(wert) && wert >= 0 && wert <= 10000)) return errorResponse(400, 'Bitte eine ganze Zahl ab 0 angeben (leer = keine Warnung).');
+      const result = await withState((state) => {
+        lagerErgaenzen(state).warnGrenze = wert;
+        return { ok: true };
+      });
       if (!result.ok) return errorResponse(result.status || 400, result.error);
       return json(200, result);
     }

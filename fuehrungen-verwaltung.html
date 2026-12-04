@@ -530,6 +530,33 @@
     .edit-row{ grid-template-columns:1fr; }
     .admin-fuehrung-info{ flex-direction:column; }
   }
+
+  /* ---------- Heftlager (04.12.2026) ---------- */
+  .heftlager-zahlen{ display:flex; flex-wrap:wrap; gap:12px; margin-bottom:22px; }
+  .heftlager-zahlen .uebersicht-stat{ flex:1 1 115px; min-width:115px; cursor:help; }
+  .heftlager-zahlen .uebersicht-stat.ist-warnung{ background:#fbe4de; border-color:#e8b4a6; }
+  .heftlager-zahlen .uebersicht-stat.ist-warnung .zahl{ color:#8a3f2f; }
+  .heftlager-formulare{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+  .heftlager-form{ border:1px solid var(--line); border-radius:12px; padding:16px 18px; background:var(--paper); }
+  .heftlager-form h3{ font-size:14.5px; margin:0 0 12px; }
+  .heftlager-form .form-row{ gap:12px; }
+  .heftlager-form .field input{ background:#fff; }
+  .heftlager-form select{ width:100%; font-family:inherit; font-size:14px; padding:11px 10px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); }
+  .heftlager-warn{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13.5px; color:var(--ink-soft); margin-bottom:22px; }
+  .heftlager-warn input{ width:80px; font-family:inherit; font-size:14px; padding:7px 9px; border:1px solid var(--line); border-radius:8px; }
+  .heftlager-warn .btn-secondary{ font-size:12.5px; padding:7px 12px; }
+  .heftlager-liste{ width:100%; border-collapse:collapse; font-size:13.5px; margin-bottom:18px; }
+  .heftlager-liste th{ text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); font-weight:700; padding:6px 8px; border-bottom:1px solid var(--line); }
+  .heftlager-liste td{ padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .heftlager-liste td.zahl{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .heftlager-liste .btn-secondary{ font-size:12px; padding:4px 8px; }
+  .heftlager-art{ display:inline-block; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:20px; }
+  .heftlager-art.lieferung{ background:#EEF4E0; color:#3f5316; }
+  .heftlager-art.verkauf{ background:#EEF1F6; color:#33476b; }
+  #heftlager-panel h3.liste-titel{ font-size:14.5px; margin:6px 0 8px; }
+  @media (max-width: 720px){
+    .heftlager-formulare{ grid-template-columns:1fr; }
+  }
 </style>
 </head>
 <body>
@@ -561,6 +588,43 @@
       <div id="buchungsuebersicht-wrap">
         <div class="state-note">Wird geladen …</div>
       </div>
+    </div>
+
+    <div class="panel" id="heftlager-panel">
+      <h2>Heftlager</h2>
+      <p class="panel-sub">Bestand der Hefte „Die Akte zur Führung“. Lieferungen und Verkäufe vor Ort trägst du hier ein; online zur Führung gebuchte Hefte zählen von selbst: bis zum Führungstag als reserviert, danach als ausgegeben. Stornierte Buchungen geben ihre Hefte wieder frei.</p>
+      <div id="heftlager-zahlen" class="heftlager-zahlen"><div class="state-note">Wird geladen …</div></div>
+      <div class="heftlager-formulare">
+        <div class="heftlager-form">
+          <h3>Lieferung einbuchen</h3>
+          <div class="form-row">
+            <div class="field"><label>Menge</label><input type="number" id="hl-lief-menge" min="1" step="1" placeholder="z. B. 100"></div>
+            <div class="field"><label>Geliefert am</label><input type="date" id="hl-lief-datum"></div>
+          </div>
+          <div class="field"><label>Notiz <span style="font-weight:400; text-transform:none;">(freiwillig, z. B. Druckerei, Rechnungsnummer)</span></label><input type="text" id="hl-lief-notiz" maxlength="200"></div>
+          <button type="button" class="btn-primary" id="hl-lief-btn">Lieferung einbuchen</button>
+          <p class="msg" id="hl-lief-msg"></p>
+        </div>
+        <div class="heftlager-form">
+          <h3>Verkauf vor Ort</h3>
+          <div class="form-row">
+            <div class="field"><label>Menge</label><input type="number" id="hl-verk-menge" min="1" step="1" value="1"></div>
+            <div class="field"><label>Bei der Führung</label><select id="hl-verk-termin"></select></div>
+          </div>
+          <div class="field"><label>Notiz <span style="font-weight:400; text-transform:none;">(freiwillig)</span></label><input type="text" id="hl-verk-notiz" maxlength="200"></div>
+          <button type="button" class="btn-primary" id="hl-verk-btn">Verkauf eintragen</button>
+          <p class="msg" id="hl-verk-msg"></p>
+        </div>
+      </div>
+      <div class="heftlager-warn">
+        <label for="hl-warngrenze">Warnen, wenn weniger als</label>
+        <input type="number" id="hl-warngrenze" min="0" step="1" placeholder="aus">
+        <span>Hefte frei sind</span>
+        <button type="button" class="btn-secondary" id="hl-warn-btn">Speichern</button>
+        <span class="msg" id="hl-warn-msg" style="margin:0;"></span>
+      </div>
+      <div id="heftlager-termine"></div>
+      <div id="heftlager-verlauf"></div>
     </div>
 
     <div class="panel">
@@ -1875,6 +1939,141 @@
     stornoKnoepfeBinden(uebersichtWrap);
   }
 
+  // ---------------- Heftlager (04.12.2026) ----------------
+  // Termine (mit Führungstitel) für die Auswahl „Bei der Führung“ und die Tabelle je Führung.
+  var hlTermine = {};
+  function hlHeute(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function hlDatumDe(iso){
+    var p = String(iso || '').split('-');
+    return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0] : String(iso || '');
+  }
+  function hlHefte(n){ return n + (n === 1 ? ' Heft' : ' Hefte'); }
+  function hlTerminText(id){
+    var t = hlTermine[id];
+    return t ? hlDatumDe(t.datumIso) + ', ' + t.uhrzeit + ' Uhr · ' + t.titel : 'gelöschter Termin';
+  }
+
+  function heftlagerTermineSetzen(fuehrungen, termine){
+    var titel = {};
+    fuehrungen.forEach(function(f){ titel[f.id] = f.titel; });
+    hlTermine = {};
+    termine.forEach(function(t){ hlTermine[t.id] = { datumIso: t.datumIso, uhrzeit: t.uhrzeit, titel: titel[t.fuehrungId] || 'Führung', status: t.status, vorbei: t.istVergangenheit }; });
+    var auswahl = document.getElementById('hl-verk-termin');
+    var vorher = auswahl.value;
+    var liste = termine.filter(function(t){ return t.status !== 'abgesagt'; })
+      .sort(function(a, b){ return (b.datumIso + b.uhrzeit).localeCompare(a.datumIso + a.uhrzeit); });
+    // Vorauswahl: Führung von heute, sonst die letzte vergangene, sonst die nächste.
+    var heute = hlHeute();
+    var vor = liste.find(function(t){ return t.datumIso === heute; }) || liste.find(function(t){ return t.datumIso < heute; }) || liste[liste.length - 1];
+    auswahl.innerHTML = liste.length ? liste.map(function(t){
+      return '<option value="' + escapeHtml(t.id) + '">' + escapeHtml(hlTerminText(t.id)) + '</option>';
+    }).join('') : '<option value="">Noch keine Termine angelegt</option>';
+    if(vorher && liste.some(function(t){ return t.id === vorher; })) auswahl.value = vorher;
+    else if(vor) auswahl.value = vor.id;
+  }
+
+  function ladeHeftlager(){
+    api('heftlager').then(function(r){
+      if(!r.data.ok){
+        document.getElementById('heftlager-zahlen').innerHTML = '<div class="state-note">' + escapeHtml(r.data.error || 'Heftlager konnte nicht geladen werden.') + '</div>';
+        return;
+      }
+      renderHeftlager(r.data.bestand, r.data.bewegungen || []);
+    }).catch(function(){
+      document.getElementById('heftlager-zahlen').innerHTML = '<div class="state-note">Verbindung fehlgeschlagen.</div>';
+    });
+  }
+
+  function renderHeftlager(b, bewegungen){
+    function kachel(label, zahl, dazu, erkl, klasse){
+      return '<div class="uebersicht-stat ' + (klasse || '') + '" title="' + escapeHtml(erkl) + '"><div class="label">' + label + '</div><div class="zahl">' + zahl + '</div><div class="dazu">' + dazu + '</div></div>';
+    }
+    document.getElementById('heftlager-zahlen').innerHTML =
+      kachel('Frei', b.frei, b.warnung ? 'unter ' + b.warnGrenze + ', nachdrucken' : 'zum Buchen und Verkaufen',
+        'Frei = im Lager ' + b.imLager + ' − reserviert ' + b.reserviert + ' = ' + b.frei + '. So viele Hefte kannst du noch verkaufen oder online buchen lassen.' + (b.warnGrenze !== null ? ' Warnung ab weniger als ' + b.warnGrenze + '.' : ''),
+        b.warnung || b.frei < 0 ? 'ist-warnung' : 'ist-bezahlt') +
+      kachel('Im Lager', b.imLager, 'davon ' + b.reserviert + ' reserviert',
+        'Im Lager = geliefert ' + b.geliefert + ' − vor Ort verkauft ' + b.verkauft + ' − bei vergangenen Führungen ausgegeben ' + b.ausgegeben + ' = ' + b.imLager + '. So viele Hefte müssten bei dir liegen.') +
+      kachel('Reserviert', b.reserviert, 'online gebucht, Führung steht noch an',
+        'Hefte aus Buchungen (bezahlt, in Prüfung oder Überweisung offen) für Führungen, die noch kommen. Nach dem Führungstag zählen sie als ausgegeben.') +
+      kachel('Geliefert', b.geliefert, 'alle Lieferungen zusammen', 'Summe aller eingebuchten Lieferungen.') +
+      kachel('Ausgegeben', b.ausgegeben, 'online gebucht, Führung vorbei', 'Online zur Führung gebuchte Hefte, deren Führung vorbei ist. Sie haben das Lager verlassen.') +
+      kachel('Vor Ort verkauft', b.verkauft, 'Einzelverkäufe', 'Summe aller eingetragenen Verkäufe vor Ort.');
+
+    var warnFeld = document.getElementById('hl-warngrenze');
+    if(document.activeElement !== warnFeld) warnFeld.value = b.warnGrenze === null ? '' : b.warnGrenze;
+
+    var jt = (b.jeTermin || []).slice().sort(function(x, y){ return String(y.datumIso + y.uhrzeit).localeCompare(String(x.datumIso + x.uhrzeit)); });
+    document.getElementById('heftlager-termine').innerHTML = jt.length ?
+      '<h3 class="liste-titel">Je Führung</h3><table class="heftlager-liste"><thead><tr><th>Führung</th><th style="text-align:right">Online gebucht</th><th style="text-align:right">Vor Ort verkauft</th><th>Stand</th></tr></thead><tbody>' +
+      jt.map(function(e){
+        return '<tr><td>' + escapeHtml(hlTerminText(e.terminId)) + '</td><td class="zahl">' + e.gebucht + '</td><td class="zahl">' + e.verkauft + '</td><td>' +
+          (e.gebucht ? (e.vorbei ? 'ausgegeben' : 'reserviert, mitnehmen') : '') + '</td></tr>';
+      }).join('') + '</tbody></table>' : '';
+
+    document.getElementById('heftlager-verlauf').innerHTML =
+      '<h3 class="liste-titel">Eingetragen</h3>' + (bewegungen.length ?
+      '<table class="heftlager-liste"><thead><tr><th>Datum</th><th>Art</th><th style="text-align:right">Menge</th><th>Führung / Notiz</th><th></th></tr></thead><tbody>' +
+      bewegungen.map(function(m){
+        var zusatz = [m.art === 'verkauf' ? hlTerminText(m.terminId) : '', m.notiz || ''].filter(Boolean).join(' · ');
+        return '<tr><td>' + hlDatumDe(m.datum) + '</td><td><span class="heftlager-art ' + m.art + '">' + (m.art === 'lieferung' ? 'Lieferung' : 'Verkauf') + '</span></td>' +
+          '<td class="zahl">' + (m.art === 'lieferung' ? '+' : '−') + m.menge + '</td><td>' + escapeHtml(zusatz) + '</td>' +
+          '<td style="text-align:right"><button type="button" class="btn-secondary" data-hl-loeschen="' + escapeHtml(m.id) + '">Löschen</button></td></tr>';
+      }).join('') + '</tbody></table>' : '<div class="state-note">Noch nichts eingetragen.</div>');
+  }
+
+  function hlBuchen(art){
+    var vor = art === 'lieferung' ? 'hl-lief' : 'hl-verk';
+    var msg = document.getElementById(vor + '-msg');
+    var menge = parseInt(document.getElementById(vor + '-menge').value, 10);
+    var payload = { art: art, menge: menge, notiz: document.getElementById(vor + '-notiz').value };
+    if(!(menge >= 1)){ showMsg(msg, 'Bitte eine Menge ab 1 eingeben.', false); return; }
+    if(art === 'lieferung'){
+      payload.datum = document.getElementById('hl-lief-datum').value || hlHeute();
+    } else {
+      payload.terminId = document.getElementById('hl-verk-termin').value;
+      var t = hlTermine[payload.terminId];
+      if(!t){ showMsg(msg, 'Bitte die Führung wählen.', false); return; }
+      payload.datum = t.datumIso;
+    }
+    var btn = document.getElementById(vor + '-btn');
+    btn.disabled = true;
+    api('heftlager-buchen', payload).then(function(r){
+      btn.disabled = false;
+      if(!r.data.ok){ showMsg(msg, r.data.error || 'Speichern fehlgeschlagen.', false); return; }
+      showMsg(msg, art === 'lieferung' ? hlHefte(menge) + ' eingebucht.' : hlHefte(menge) + ' als verkauft eingetragen.', true);
+      document.getElementById(vor + '-menge').value = art === 'lieferung' ? '' : '1';
+      document.getElementById(vor + '-notiz').value = '';
+      ladeHeftlager();
+    }).catch(function(){ btn.disabled = false; showMsg(msg, 'Verbindung fehlgeschlagen.', false); });
+  }
+  document.getElementById('hl-lief-datum').value = hlHeute();
+  document.getElementById('hl-lief-btn').addEventListener('click', function(){ hlBuchen('lieferung'); });
+  document.getElementById('hl-verk-btn').addEventListener('click', function(){ hlBuchen('verkauf'); });
+  document.getElementById('hl-warn-btn').addEventListener('click', function(){
+    var msg = document.getElementById('hl-warn-msg');
+    var roh = document.getElementById('hl-warngrenze').value.trim();
+    api('heftlager-warngrenze', { warnGrenze: roh === '' ? null : parseInt(roh, 10) }).then(function(r){
+      if(!r.data.ok){ showMsg(msg, r.data.error || 'Speichern fehlgeschlagen.', false); return; }
+      showMsg(msg, roh === '' ? 'Warnung aus.' : 'Gespeichert.', true);
+      ladeHeftlager();
+    });
+  });
+  document.getElementById('heftlager-verlauf').addEventListener('click', function(ev){
+    var knopf = ev.target.closest('[data-hl-loeschen]');
+    if(!knopf) return;
+    var zeile = knopf.closest('tr');
+    if(!confirm('Diesen Eintrag löschen? ' + zeile.children[0].textContent + ', ' + zeile.children[1].textContent + ' ' + zeile.children[2].textContent)) return;
+    knopf.disabled = true;
+    api('heftlager-loeschen', { id: knopf.getAttribute('data-hl-loeschen') }).then(function(r){
+      if(!r.data.ok){ knopf.disabled = false; alert(r.data.error || 'Löschen fehlgeschlagen.'); return; }
+      ladeHeftlager();
+    });
+  });
+
   function ladeFuehrungen(){
     api('list').then(function(r){
       if(r.status === 401){ goToLogin(); return; }
@@ -1896,6 +2095,8 @@
       speicherHinweis.hidden = false;
 
       renderBuchungsuebersicht(fuehrungen, termine, buchungen);
+      heftlagerTermineSetzen(fuehrungen, termine);
+      ladeHeftlager();
 
       if(fuehrungen.length === 0){
         fuehrungenWrap.innerHTML = '<div class="state-note">Noch keine Führungen angelegt — oben zuerst eine Führung anlegen.</div>';
