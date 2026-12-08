@@ -18,6 +18,10 @@
 [functions."abgleich"]
   schedule = "0 6 * * *"
 
+# Zeitgesteuert: Termin ausgebucht → nächster Termin automatisch online, alle 10 Minuten (08.12.2026)
+[functions."termin-nachschub"]
+  schedule = "*/10 * * * *"
+
 # Spiel-Interessentenliste: unbestätigte Einträge nach 7 Tagen löschen (ODERFRONT-Kampagne, 23.11.2026)
 [functions."spiel-liste-aufraeumen"]
   schedule = "30 4 * * *"
