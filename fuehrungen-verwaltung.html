@@ -1115,7 +1115,7 @@
         return '<div class="buchung-row" data-id="' + b.id + '">' +
           nummerText(b) + statusBadge(b) + ' ' +
           '<span class="who">' + escapeHtml(b.name) + ' <span>&middot; ' + escapeHtml(b.email) + (b.telefon ? ' &middot; ' + escapeHtml(b.telefon) : '') + (b.anschrift ? ' &middot; ' + escapeHtml(b.anschrift.strasse + ', ' + b.anschrift.plz + ' ' + b.anschrift.ort) : '') + ' &middot; ' + b.personen + ' Pers.' + (b.hefte > 0 ? ' &middot; ' + b.hefte + (b.hefte === 1 ? ' Heft' : ' Hefte') : '') + (b.fahrzeug === 'eigen' ? ' &middot; eigenes Kfz' : b.fahrzeug === 'mitfahrer' ? ' &middot; Mitfahrer' : '') + (b.vorab ? ' &middot; Vorab' : '') + (b.zahlart ? ' &middot; ' + escapeHtml(b.zahlart) : '') + (zeitpunktDe(b.erstelltAm) ? ' &middot; gebucht ' + zeitpunktDe(b.erstelltAm) : '') + '</span></span>' +
-          rechnungLink(b) + ' ' + mailErneutKnopf(b) + ' ' + guthabenKnopf(b) + ' ' + (istInaktiv(b) ? '' : '<button type="button" class="btn-secondary btn-cancel-buchung" data-status="' + (b.status || 'bezahlt') + '">Stornieren</button>') +
+          rechnungLink(b) + ' ' + mailErneutKnopf(b) + ' ' + guthabenKnopf(b) + ' ' + ausblendenKnopf(b) + ' ' + (istInaktiv(b) ? '' : '<button type="button" class="btn-secondary btn-cancel-buchung" data-status="' + (b.status || 'bezahlt') + '">Stornieren</button>') +
         '</div>';
       }).join('');
       buchungenListEl.querySelectorAll('.btn-cancel-buchung').forEach(function(btn){
@@ -1534,8 +1534,27 @@
       });
     });
   }
+  // Verfallene Buchung ohne Geld aus der Liste nehmen (14.12.2026); Datensatz bleibt gespeichert.
+  function ausblendenKnopf(b){
+    if(!b.ausblendbar || b.guthabenGemeldet) return '';
+    return '<button type="button" class="btn-secondary btn-ausblenden" data-id="' + b.id + '" data-nummer="' + escapeHtml(b.nummer || '') + '" title="Verfallen, kein Geld eingegangen. Nimmt die Buchung aus der Liste; gespeichert bleibt sie für Protokoll und Abgleich.">Aus Liste entfernen</button>';
+  }
+  function ausblendenBinden(wurzel){
+    wurzel.querySelectorAll('.btn-ausblenden').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if(!confirm('Buchung ' + btn.getAttribute('data-nummer') + ' aus der Liste entfernen?\n\nSie ist verfallen, es ist kein Geld eingegangen. Der Gast bekommt keine Mail.')) return;
+        btn.disabled = true;
+        api('buchung-ausblenden', {buchungId: btn.getAttribute('data-id')}).then(function(r){
+          if(r.status === 401){ goToLogin(); return; }
+          if(!r.data.ok){ alert(r.data.error || 'Fehlgeschlagen.'); btn.disabled = false; return; }
+          ladeFuehrungen();
+        }).catch(function(){ alert('Keine Verbindung.'); btn.disabled = false; });
+      });
+    });
+  }
   function mailErneutBinden(wurzel){
     guthabenBinden(wurzel);
+    ausblendenBinden(wurzel);
     wurzel.querySelectorAll('.btn-mail-erneut').forEach(function(btn){
       btn.addEventListener('click', function(){
         btn.disabled = true; btn.textContent = 'Sende …';
@@ -1833,7 +1852,7 @@
             (b.hefte > 0 ? '<br><span style="color:#5d7a23; font-size:.8rem; font-weight:600;">+ ' + mz(b.hefte, 'Heft', 'Hefte') + '</span>' : '') +
             (b.vorab ? '<br><span class="muted" style="font-size:.8rem;">Vorab (Mitglied)</span>' : '') + '</td>' +
           '<td>' + betragHtml(b, terminById[b.terminId] ? fuehrungById[terminById[b.terminId].fuehrungId] : null, betragVon(b)) + zahlartText(b) + '<br><span class="muted" style="font-size:.8rem;">gebucht ' + gebuchtAmText(b) + '</span></td>' +
-          '<td><div style="display:flex; flex-direction:column; align-items:stretch; gap:6px;">' + rechnungLink(b) + mailErneutKnopf(b) + guthabenKnopf(b) + (istInaktiv(b) ? '' : '<button type="button" class="btn-secondary btn-cancel-buchung-uebersicht" data-status="' + (b.status || 'bezahlt') + '">Stornieren</button>') + '</div></td>' +
+          '<td><div style="display:flex; flex-direction:column; align-items:stretch; gap:6px;">' + rechnungLink(b) + mailErneutKnopf(b) + guthabenKnopf(b) + ausblendenKnopf(b) + (istInaktiv(b) ? '' : '<button type="button" class="btn-secondary btn-cancel-buchung-uebersicht" data-status="' + (b.status || 'bezahlt') + '">Stornieren</button>') + '</div></td>' +
         '</tr>';
       }).join('') +
       '</tbody></table>';
@@ -1967,7 +1986,7 @@
           '<td style="overflow-wrap:anywhere;">' + escapeHtml(b.email).replace('@', '@<wbr>') + (b.telefon ? '<br><span style="color:#777; font-size:.85rem;">' + escapeHtml(b.telefon) + '</span>' : '') + '</td>' +
           '<td>' + b.personen + (b.hefte > 0 ? '<br><span style="color:#5d7a23; font-size:.8rem; font-weight:600;">+ ' + b.hefte + (b.hefte === 1 ? ' Heft' : ' Hefte') + '</span>' : '') + (b.fahrzeug === 'eigen' ? '<br><span style="color:#777; font-size:.8rem;">eigenes Kfz</span>' : b.fahrzeug === 'mitfahrer' ? '<br><span style="color:#777; font-size:.8rem;">Mitfahrer</span>' : '') + '</td>' +
           '<td>' + betragHtml(b, z.fuehrung, betragVon(b)) + zahlartText(b) + '<br><span style="color:#777; font-size:.8rem;">gebucht ' + gebuchtAmText(b) + '</span></td>' +
-          '<td><div style="display:flex; flex-direction:column; align-items:stretch; gap:6px;">' + rechnungLink(b) + mailErneutKnopf(b) + guthabenKnopf(b) + (istInaktiv(b) ? '' : '<button type="button" class="btn-secondary btn-cancel-buchung-uebersicht" data-status="' + (b.status || 'bezahlt') + '">Stornieren</button>') + '</div></td>' +
+          '<td><div style="display:flex; flex-direction:column; align-items:stretch; gap:6px;">' + rechnungLink(b) + mailErneutKnopf(b) + guthabenKnopf(b) + ausblendenKnopf(b) + (istInaktiv(b) ? '' : '<button type="button" class="btn-secondary btn-cancel-buchung-uebersicht" data-status="' + (b.status || 'bezahlt') + '">Stornieren</button>') + '</div></td>' +
         '</tr>';
       }).join('') +
       '</tbody></table>' +

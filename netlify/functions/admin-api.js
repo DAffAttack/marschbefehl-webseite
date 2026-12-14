@@ -256,7 +256,9 @@ exports.handler = async (event) => {
       const termine = state.termine
         .map((t) => terminAdminFeld(t, state))
         .sort((a, b) => new Date(`${a.datumIso}T${a.uhrzeit}`) - new Date(`${b.datumIso}T${b.uhrzeit}`));
+      // Ausgeblendete Buchungen (14.12.2026): bleiben gespeichert (Protokoll, Abgleich), nur nicht in der Liste.
       const buchungen = state.buchungen
+        .filter((b) => !b.ausgeblendetAm)
         .slice()
         .sort((a, b) => new Date(b.erstelltAm) - new Date(a.erstelltAm))
         .map((b) => ({
@@ -295,6 +297,7 @@ exports.handler = async (event) => {
           guthabenGemeldet: guthabenVerbuchbar(b) && state.ereignisse.some((e) => e.art === 'guthaben-ohne-buchung' && e.buchungId === b.id),
           guthabenVerbuchtAm: b.guthabenZahlung ? b.guthabenZahlung.am : null,
           zahlungOffen: b.zahlungOffen === true && b.status === 'abgelaufen',
+          ausblendbar: b.status === 'abgelaufen' && !b.bezahltAm && b.zahlungOffen !== true,
         }));
       return json(200, { ok: true, fuehrungen, termine, buchungen, speicher: speicherIstLive() ? 'echt' : 'test' });
     }
@@ -679,6 +682,25 @@ exports.handler = async (event) => {
       const r = await nachZahlung(buchungId, { erneut: true });
       if (!r.ok) return errorResponse(r.status || 400, r.error);
       return json(200, { ok: true, hinweis: r.hinweis, rechnungsnummer: r.rechnungsnummer });
+    }
+    // Verfallene Buchung ohne Geld aus der Liste nehmen (14.12.2026). Nicht gelöscht: Der Datensatz
+    // bleibt für Protokoll und Stripe-Abgleich erhalten, wird nur nicht mehr angezeigt.
+    if (action === 'buchung-ausblenden') {
+      const buchungId = typeof body.buchungId === 'string' ? body.buchungId.trim() : '';
+      if (!buchungId) return errorResponse(400, 'Keine Buchung angegeben.');
+      const r = await withState((state) => {
+        const b = state.buchungen.find((x) => x.id === buchungId);
+        if (!b) return { ok: false, status: 404, error: 'Buchung nicht gefunden.' };
+        if (b.ausgeblendetAm) return { ok: true, nummer: b.nummer };
+        if (b.status !== 'abgelaufen' || b.bezahltAm) return { ok: false, status: 400, error: 'Nur verfallene Buchungen ohne Zahlung können aus der Liste genommen werden.' };
+        if (b.zahlungOffen === true) return { ok: false, status: 400, error: 'Die Zahlung bei Stripe ist noch offen, es kann noch Geld kommen.' };
+        if (state.ereignisse.some((e) => e.art === 'guthaben-ohne-buchung' && e.buchungId === b.id) && !b.guthabenZahlung) return { ok: false, status: 400, error: 'Stripe hat zu dieser Buchung Geld gemeldet. Erst verbuchen oder erstatten.' };
+        b.ausgeblendetAm = new Date().toISOString();
+        protokoll(state, { art: 'buchung-ausgeblendet', buchungId: b.id, nummer: b.nummer, text: 'aus der Verwaltungsliste genommen' });
+        return { ok: true, nummer: b.nummer };
+      });
+      if (!r.ok) return errorResponse(r.status || 400, r.error);
+      return json(200, r);
     }
     if (action === 'cancel-buchung') {
       const buchungId = typeof body.buchungId === 'string' ? body.buchungId.trim() : '';
