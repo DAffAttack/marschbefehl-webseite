@@ -219,10 +219,16 @@ function erinnerungsMail({ buchung, fuehrung, termin }) {
 
 function neueBuchungMail({ buchung, fuehrung, termin }) {
   const wann = datumLesbar(termin.datumIso, termin.uhrzeit);
-  const betreff = 'Neue Buchung ' + buchung.nummer + ': ' + buchung.personen + ' Pers. für ' + wann;
-  const text = buchung.nummer + '\n' + fuehrung.titel + ' am ' + wann + '\n' + buchung.name + ' · ' + buchung.email + ' · ' + buchung.telefon + '\n' + buchung.personen + ' Pers., ' + (buchung.fahrzeug === 'eigen' ? 'eigenes Kfz' : 'Mitfahrer') + heftKurz(buchung) + ', ' + euro(buchung.betragCent) + ' bezahlt\nVerwaltung: https://marschbefehl.com/fuehrungen-verwaltung.html\n';
+  // Überweisung war schon angekündigt („Neue Buchung … (Überweisung offen)“): Diese Kopie meldet
+  // nur den Geldeingang, keine neue Buchung (14.12.2026, Betreff hatte verwirrt).
+  const geldEingang = !!buchung.ueberweisungGewaehltAm;
+  const betreff = geldEingang
+    ? 'Geld eingegangen: Buchung ' + buchung.nummer + ' (Überweisung) – jetzt bezahlt, ' + buchung.personen + ' Pers. für ' + wann
+    : 'Neue Buchung ' + buchung.nummer + ': ' + buchung.personen + ' Pers. für ' + wann;
+  const text = (geldEingang ? 'Keine neue Buchung: Für diese Überweisungsbuchung ist das Geld eingegangen, sie ist jetzt bezahlt.\n\n' : '') + buchung.nummer + '\n' + fuehrung.titel + ' am ' + wann + '\n' + buchung.name + ' · ' + buchung.email + ' · ' + buchung.telefon + '\n' + buchung.personen + ' Pers., ' + (buchung.fahrzeug === 'eigen' ? 'eigenes Kfz' : 'Mitfahrer') + heftKurz(buchung) + ', ' + euro(buchung.betragCent) + ' bezahlt\nVerwaltung: https://marschbefehl.com/fuehrungen-verwaltung.html\n';
   const html = htmlRahmen(
-    'Neue Buchung',
+    geldEingang ? 'Geld eingegangen' : 'Neue Buchung',
+    (geldEingang ? '<p style="margin:0 0 14px;">Keine neue Buchung: Für diese Überweisungsbuchung ist das Geld eingegangen, sie ist jetzt bezahlt.</p>' : '') +
     tabelle(betreiberZeilen(buchung, fuehrung, wann, euro(buchung.betragCent) + ' (bezahlt)')) + verwaltungKnopf()
   );
   return { betreff, text, html };
