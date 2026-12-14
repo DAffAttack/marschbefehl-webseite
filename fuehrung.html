@@ -136,7 +136,7 @@
   }
   .state-note.is-error{ border-color:#e3b9b0; background:#fdf5f3; color:#8a3f2f; }
 
-  /* ---------- Warteliste (14.12.2026): nur sichtbar, wenn kein Termin frei buchbar ist ---------- */
+  /* ---------- Warteliste (14.12.2026): immer unter den Terminen, auch wenn noch Plätze frei sind ---------- */
   .warteliste{
     display:none;
     margin-top:22px;
@@ -581,8 +581,8 @@
     </div>
 
     <form class="warteliste" id="warteliste" novalidate>
-      <h3>Kein freier Termin mehr?</h3>
-      <p>Tragen Sie sich hier ein. Wenn ein neuer Termin online verfügbar ist, erhalten Sie zuerst die Information.</p>
+      <h3>Kein passender Termin dabei?</h3>
+      <p>Tragen Sie sich hier ein. Sobald ein neuer Termin online ist, erfahren Sie zuerst, wann er stattfindet, und bekommen den Link zum Buchen.</p>
       <div class="wl-zeile">
         <input type="email" id="wl-email" name="email" placeholder="Ihre E-Mail-Adresse" autocomplete="email" required aria-label="Ihre E-Mail-Adresse">
         <button type="submit" id="wl-knopf">Eintragen</button>
@@ -959,8 +959,8 @@
     return card;
   }
 
-  // Warteliste (14.12.2026): sichtbar, wenn kein Termin frei für alle buchbar ist
-  // (alle ausgebucht, nur Vorab-Termine oder gar keine Termine).
+  // Warteliste (14.12.2026): immer sichtbar, sobald die Termine geladen sind. Auch bei freien
+  // Plätzen passt der angebotene Termin nicht jedem (Urlaub, verhindert).
   var wlForm = document.getElementById('warteliste');
   var wlFuehrungId = null;
   function wartelisteZeigen(an){ wlForm.classList.toggle('is-visible', !!an); }
@@ -1000,7 +1000,7 @@
           return;
         }
         var termine = data.termine || [];
-        wartelisteZeigen(!termine.some(function(t){ return !t.ausgebucht && !t.vorab; }));
+        wartelisteZeigen(true);
         countEl.textContent = termine.length > 0 ? (termine.length + (termine.length === 1 ? ' Termin' : ' Termine')) : '';
 
         if(termine.length === 0){

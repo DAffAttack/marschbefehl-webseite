@@ -1,7 +1,7 @@
 // Warteliste je Führung mit Double-Opt-in (Auftrag 14.12.2026).
 //
-// Ist kein Termin einer Führung mehr frei buchbar, kann man sich auf der Terminseite mit seiner
-// E-Mail-Adresse eintragen. Erst nach dem Klick in der Bestätigungsmail steht die Adresse auf der
+// Unter den Terminen einer Führung kann man sich immer mit seiner E-Mail-Adresse eintragen (auch
+// wenn noch Plätze frei sind, der Termin aber nicht passt, Wunsch 14.12.2026). Erst nach dem Klick in der Bestätigungsmail steht die Adresse auf der
 // Liste. Sobald danach ein neuer Termin dieser Führung online und für alle buchbar ist, geht
 // automatisch eine Mail mit dem Buchungslink raus (warteliste-versand.js, alle 10 Minuten).
 // Die Adresse BLEIBT danach auf der Liste (Entscheidung 14.12.2026) und bekommt bei jedem
