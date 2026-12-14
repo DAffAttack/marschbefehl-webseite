@@ -119,10 +119,16 @@ module.exports = function (eleventyConfig) {
       } else if (offen) {
         // Erster Absatz nach der Ueberschrift wird zum Kicker.
         offen.push(
-          offen.length === 1 && /^<p>/.test(block)
+          offen.length === 1 && /^<h2[ >]/.test(offen[0]) && /^<p>/.test(block)
             ? block.replace(/^<p>/, '<p class="kicker">')
             : block
         );
+      } else if (rumpf.length) {
+        // Text nach einem Bild mitten im Kapitel: als Fortsetzungsblock im
+        // Hauptbereich weiterfuehren, nicht in den Vorspann ueber dem Artikel
+        // schieben (dort stand er sonst in voller Breite ganz oben).
+        offen = [];
+        offen.push(block);
       } else {
         vorspann.push(block);
       }
