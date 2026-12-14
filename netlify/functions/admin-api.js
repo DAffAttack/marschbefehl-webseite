@@ -18,7 +18,7 @@
 
 const crypto = require('crypto');
 const { withState, readState, belegtePersonen, buchbarePlaetze, terminDatumZeit, findFuehrung, neueId, getBilderStore, blobsVerbinden, protokoll, speicherIstLive } = require('./_lib/store');
-const { testUeberweisungEingang, zahlartErmitteln } = require('./_lib/zahlung');
+const { testUeberweisungEingang, zahlartErmitteln, guthabenVerbuchen } = require('./_lib/zahlung');
 const {
   json,
   errorResponse,
@@ -124,6 +124,12 @@ function zahlartKurz(text) {
   const klammer = /\(([^)]+)\)$/.exec(t);
   if (klammer) return klammer[1];
   return t.replace(/^Karte (.+)$/, '$1');
+}
+
+// Guthaben verbuchen nur bei verfallenen Überweisungs-Buchungen, die nie bezahlt wurden.
+function guthabenVerbuchbar(b) {
+  const s = b.status || 'bezahlt';
+  return (s === 'abgelaufen' || (s === 'storniert' && !b.erstattungId)) && !b.bezahltAm && !!(b.stripeCustomerId || b.ueberweisung);
 }
 
 async function zahlartenNachtragen() {
@@ -284,6 +290,10 @@ exports.handler = async (event) => {
           ueberweisungGewaehltAm: b.ueberweisungGewaehltAm || null,
           ueberweisungErinnertAm: b.ueberweisungErinnertAm || null,
           ueberweisung: b.ueberweisung ? { referenz: b.ueberweisung.referenz || '', iban: b.ueberweisung.iban || '', hostedUrl: b.ueberweisung.hostedUrl || '' } : null,
+          // Guthaben verbuchen (14.12.2026): Knopf an verfallenen Überweisungs-Buchungen.
+          guthabenMoeglich: guthabenVerbuchbar(b),
+          guthabenGemeldet: guthabenVerbuchbar(b) && state.ereignisse.some((e) => e.art === 'guthaben-ohne-buchung' && e.buchungId === b.id),
+          guthabenVerbuchtAm: b.guthabenZahlung ? b.guthabenZahlung.am : null,
         }));
       return json(200, { ok: true, fuehrungen, termine, buchungen, speicher: speicherIstLive() ? 'echt' : 'test' });
     }
@@ -615,6 +625,52 @@ exports.handler = async (event) => {
       } catch (err) {
         return errorResponse(400, String(err && err.message));
       }
+    }
+    if (action === 'guthaben-verbuchen') {
+      // 14.12.2026: Überweisung kam nach Fristablauf, Geld liegt als Guthaben beim Stripe-Kunden.
+      // Ablauf: Platz prüfen → Stripe zieht den Betrag aus dem Guthaben (neue Zahlung) →
+      // Buchung "bezahlt" → Rechnung + Bestätigungsmail wie nach jeder Zahlung.
+      const buchungId = typeof body.buchungId === 'string' ? body.buchungId.trim() : '';
+      if (!buchungId) return errorResponse(400, 'Keine Buchung angegeben.');
+      const state = await readState();
+      const b = state.buchungen.find((x) => x.id === buchungId);
+      if (!b) return errorResponse(404, 'Buchung nicht gefunden.');
+      if (!guthabenVerbuchbar(b)) return errorResponse(400, 'Nur bei verfallenen Buchungen mit Banküberweisung möglich (Status ' + (b.status || 'bezahlt') + ').');
+      const termin = state.termine.find((t) => t.id === b.terminId);
+      if (!termin) return errorResponse(400, 'Der Termin zur Buchung fehlt.');
+      if (terminDatumZeit(termin).getTime() < Date.now()) return errorResponse(400, 'Der Termin ist schon vorbei. Bitte in Stripe erstatten.');
+      const frei = buchbarePlaetze(termin) - belegtePersonen(state, termin.id);
+      if (b.personen > frei) return errorResponse(409, 'Auf dem Termin sind nur noch ' + Math.max(0, frei) + ' Plätze frei, die Buchung braucht ' + b.personen + '. Erst Plätze freischalten oder in Stripe erstatten.');
+      const fuehrung = findFuehrung(state, b.fuehrungId);
+
+      let z;
+      try {
+        z = await guthabenVerbuchen({ buchung: b, beschreibung: fuehrung ? fuehrung.titel : 'Führung' });
+      } catch (err) {
+        await withState((st) => { const x = st.buchungen.find((y) => y.id === buchungId); if (x) protokoll(st, { art: 'guthaben-verbuchen-fehlgeschlagen', buchungId: x.id, nummer: x.nummer, text: String(err && err.message).slice(0, 200) }); return { ok: true }; });
+        return errorResponse(400, String(err && err.message));
+      }
+
+      const jetzt = new Date().toISOString();
+      const result = await withState((st) => {
+        const x = st.buchungen.find((y) => y.id === buchungId);
+        if (!x) return { ok: false, status: 404, error: 'Buchung nicht gefunden.' };
+        const vorher = x.status;
+        x.status = 'bezahlt';
+        x.bezahltAm = jetzt;
+        x.stripePaymentIntent = z.paymentIntent;
+        x.guthabenZahlung = { paymentIntent: z.paymentIntent, betragCent: z.betragCent, am: jetzt, statusVorher: vorher };
+        x.zahlart = { typ: 'customer_balance', text: 'Banküberweisung' };
+        protokoll(st, { art: 'guthaben-verbucht', buchungId: x.id, nummer: x.nummer, text: (z.betragCent / 100).toFixed(2).replace('.', ',') + ' € aus Guthaben (' + z.paymentIntent + '), vorher ' + vorher });
+        return { ok: true };
+      }, { bestaetigen: (st) => st.buchungen.some((y) => y.id === buchungId && y.guthabenZahlung && y.guthabenZahlung.paymentIntent === z.paymentIntent) });
+      if (!result.ok) {
+        // Geld ist bei Stripe schon verbucht, der Speicher aber nicht: laut melden.
+        return errorResponse(500, 'Stripe hat ' + z.paymentIntent + ' verbucht, das Speichern der Buchung ist aber fehlgeschlagen. Bitte melden.');
+      }
+      let nach;
+      try { nach = await nachZahlung(buchungId); } catch (err) { nach = { ok: false, error: String(err && err.message) }; }
+      return json(200, { ok: true, paymentIntent: z.paymentIntent, rechnungsnummer: nach && nach.rechnungsnummer || null, mail: nach && nach.ok ? 'gesendet' : ('nicht gesendet: ' + (nach && nach.error || '')) });
     }
     if (action === 'mail-erneut') {
       const buchungId = typeof body.buchungId === 'string' ? body.buchungId.trim() : '';

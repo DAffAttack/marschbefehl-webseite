@@ -12,7 +12,7 @@
 // MAIL_KOPIE_AN (ersatzweise MAIL_ANTWORT_AN).
 
 const { withState, readState, protokoll } = require('./store');
-const { zahlungenAbrufen, betriebsart } = require('./zahlung');
+const { zahlungenAbrufen, zahlungsStand, betriebsart } = require('./zahlung');
 const { mailSenden, abgleichMail, kopieAn, antwortAn } = require('./mail');
 
 const ZEITRAUM_TAGE = 35;
@@ -72,6 +72,22 @@ async function abgleichDurchfuehren() {
   for (const b of buchungen) {
     const s = b.status || 'bezahlt';
     if (s !== 'bezahlt' && s !== 'pruefen' && s !== 'erstattet') continue;
+    // Aus Guthaben bezahlt (14.12.2026): Die Checkout-Sitzung bleibt unbezahlt, die Zahlung
+    // ist eine eigene. Deren Stand wird direkt bei Stripe nachgesehen.
+    if (b.guthabenZahlung && b.guthabenZahlung.paymentIntent) {
+      let st = null;
+      try { st = await zahlungsStand(b.guthabenZahlung.paymentIntent); } catch (err) { console.error('abgleich: Guthaben-Zahlung ' + b.nummer + ':', err.message); }
+      if (!st || !st.bezahlt) {
+        abw.push({ art: 'buchung-ohne-zahlung', sessionId: b.guthabenZahlung.paymentIntent, nummer: b.nummer, betragStripe: st ? st.betragCent : null, betragBuchung: b.betragCent, statusBuchung: s });
+      } else if (st.betragCent !== null && st.erstattetCent >= st.betragCent && s !== 'erstattet') {
+        abw.push({ art: 'stripe-erstattet', sessionId: b.guthabenZahlung.paymentIntent, nummer: b.nummer, betragStripe: st.betragCent, betragBuchung: b.betragCent });
+      } else if (s === 'erstattet' && st.betragCent !== null && st.erstattetCent < st.betragCent) {
+        abw.push({ art: 'erstattung-fehlt', sessionId: b.guthabenZahlung.paymentIntent, nummer: b.nummer, betragStripe: st.betragCent, betragBuchung: b.betragCent });
+      } else if (st.betragCent !== null && st.betragCent !== b.betragCent) {
+        abw.push({ art: 'betrag-abweichung', sessionId: b.guthabenZahlung.paymentIntent, nummer: b.nummer, betragStripe: st.betragCent, betragBuchung: b.betragCent });
+      }
+      continue;
+    }
     const z = jeSitzung.get(b.stripeSessionId);
     if (!z || !z.bezahlt) {
       abw.push({ art: 'buchung-ohne-zahlung', sessionId: b.stripeSessionId, nummer: b.nummer, betragStripe: z ? z.betragCent : null, betragBuchung: b.betragCent, statusBuchung: s });

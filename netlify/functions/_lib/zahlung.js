@@ -92,7 +92,9 @@ async function checkoutAnlegen({ buchung, fuehrung, termin, event }) {
   if (art === 'attrappe') {
     const sessionId = 'cs_attrappe_' + buchung.id.replace(/-/g, '').slice(0, 24);
     const url = basis + '/zahlung-attrappe.html?nr=' + encodeURIComponent(buchung.nummer) + '&s=' + sessionId;
-    return { sessionId, url, betriebsart: art, zahlungsarten: zahlungsarten(termin), zahlungsartenHinweis: '' };
+    // Kunden-ID wie bei Stripe (14.12.2026), damit lokale Guthaben-Meldungen der Buchung zugeordnet werden.
+    const stripeCustomerId = zahlungsarten(termin).includes('customer_balance') ? 'cus_attrappe_' + buchung.id.replace(/-/g, '').slice(0, 16) : null;
+    return { sessionId, url, betriebsart: art, stripeCustomerId, zahlungsarten: zahlungsarten(termin), zahlungsartenHinweis: '' };
   }
   if (art !== 'stripe') {
     throw new Error('Zahlung ist noch nicht eingerichtet (STRIPE_SECRET_KEY fehlt).');
@@ -280,6 +282,74 @@ async function zahlungAbbrechen({ buchung }) {
   }
 }
 
+/**
+ * Guthaben verbuchen (14.12.2026): Kommt eine Überweisung erst nach Fristablauf an, ist die
+ * alte Zahlung schon abgebrochen und das Geld liegt als Guthaben (cash balance) beim
+ * Stripe-Kunden der Buchung. Hier wird daraus eine neue, sofort bezahlte Zahlung zur
+ * Buchung: Stripe zieht den Betrag aus dem Guthaben. Reicht das Guthaben nicht, passiert
+ * nichts (vorher geprüft; eine halb gedeckte Zahlung wird abgebrochen, das Geld bleibt).
+ * Attrappe (lokal): Guthaben je Buchungsnummer aus .netlify/attrappe-guthaben.json.
+ * @returns {Promise<{paymentIntent:string, betragCent:number, guthabenVorherCent:number, betriebsart:string}>}
+ */
+async function guthabenVerbuchen({ buchung, beschreibung }) {
+  const art = betriebsart();
+  const betrag = buchung.betragCent;
+  if (!(betrag > 0)) throw new Error('Die Buchung hat keinen Betrag.');
+  if (art === 'attrappe') {
+    const fs = require('fs');
+    const path = require('path');
+    const datei = path.resolve(process.cwd(), '.netlify', 'attrappe-guthaben.json');
+    const daten = fs.existsSync(datei) ? JSON.parse(fs.readFileSync(datei, 'utf8')) : {};
+    const vorher = Number(daten[buchung.nummer] || 0);
+    if (vorher < betrag) throw new Error('Beim Gast liegt nicht genug Guthaben (' + (vorher / 100).toFixed(2).replace('.', ',') + ' € statt ' + (betrag / 100).toFixed(2).replace('.', ',') + ' €).');
+    daten[buchung.nummer] = vorher - betrag;
+    fs.writeFileSync(datei, JSON.stringify(daten, null, 2));
+    return { paymentIntent: 'pi_attrappe_guthaben_' + buchung.id.replace(/-/g, '').slice(0, 16), betragCent: betrag, guthabenVorherCent: vorher, betriebsart: art };
+  }
+  if (art !== 'stripe') throw new Error('Zahlung ist noch nicht eingerichtet (STRIPE_SECRET_KEY fehlt).');
+  if (!buchung.stripeCustomerId) throw new Error('Zu dieser Buchung gibt es keinen Stripe-Kunden (keine Überweisung gewählt).');
+  const stripe = client();
+  const kasse = await stripe.customers.retrieveCashBalance(buchung.stripeCustomerId);
+  const vorher = Number((kasse && kasse.available && kasse.available[WAEHRUNG]) || 0);
+  if (vorher < betrag) throw new Error('Beim Gast liegt nicht genug Guthaben bei Stripe (' + (vorher / 100).toFixed(2).replace('.', ',') + ' € statt ' + (betrag / 100).toFixed(2).replace('.', ',') + ' €).');
+  const pi = await stripe.paymentIntents.create(
+    {
+      amount: betrag,
+      currency: WAEHRUNG,
+      customer: buchung.stripeCustomerId,
+      // Seit API 2026-09-30 kein payment_method_types mehr (auch nicht bei PaymentIntents).
+      allowed_payment_method_types: ['customer_balance'],
+      payment_method_data: { type: 'customer_balance' },
+      payment_method_options: {
+        customer_balance: { funding_type: 'bank_transfer', bank_transfer: { type: 'eu_bank_transfer', eu_bank_transfer: { country: 'DE' } } },
+      },
+      confirm: true,
+      description: (beschreibung || 'Buchung') + ' · ' + buchung.nummer + ' (aus Guthaben)',
+      metadata: { buchungId: buchung.id, nummer: buchung.nummer, quelle: 'guthaben-verbuchen' },
+    },
+    // Schutz gegen Doppelklick: dieselbe Minute = dieselbe Zahlung.
+    { idempotencyKey: 'guthaben-' + buchung.id + '-' + Math.floor(Date.now() / 60000) }
+  );
+  if (pi.status !== 'succeeded') {
+    try { await stripe.paymentIntents.cancel(pi.id); } catch (err) { /* schon erledigt */ }
+    throw new Error('Stripe hat die Zahlung aus dem Guthaben nicht abgeschlossen (Status ' + pi.status + '). Das Guthaben bleibt beim Gast.');
+  }
+  return { paymentIntent: pi.id, betragCent: betrag, guthabenVorherCent: vorher, betriebsart: art };
+}
+
+/**
+ * Stand einer einzelnen Zahlung (für den Abgleich von Buchungen, die aus Guthaben bezahlt
+ * wurden und deshalb keine bezahlte Checkout-Sitzung haben).
+ */
+async function zahlungsStand(paymentIntentId) {
+  const art = betriebsart();
+  if (art === 'attrappe') return { bezahlt: true, betragCent: null, erstattetCent: 0 };
+  if (art !== 'stripe') throw new Error('Zahlung ist noch nicht eingerichtet (STRIPE_SECRET_KEY fehlt).');
+  const pi = await client().paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge'] });
+  const ch = pi.latest_charge && typeof pi.latest_charge === 'object' ? pi.latest_charge : null;
+  return { bezahlt: pi.status === 'succeeded', betragCent: pi.amount, erstattetCent: ch ? ch.amount_refunded || 0 : 0 };
+}
+
 function rohBody(event) {
   if (!event.body) return '';
   return event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body;
@@ -446,6 +516,8 @@ module.exports = {
   zahlungsarten,
   ueberweisungDetails,
   zahlungAbbrechen,
+  guthabenVerbuchen,
+  zahlungsStand,
   testUeberweisungEingang,
   webhookEreignisLesen,
   attrappeEreignis,

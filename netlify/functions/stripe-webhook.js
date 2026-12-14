@@ -169,7 +169,7 @@ function guthabenMailText(r) {
   }
   z.push('');
   z.push('Das Geld liegt als Guthaben beim Stripe-Kunden. Im Buchungssystem hat sich nichts geändert.');
-  z.push('Entscheiden: in Stripe erstatten oder dem Gast einen Platz geben (neue Buchung).');
+  z.push('Entscheiden: Platz geben = in der Verwaltung an der verfallenen Buchung auf „Guthaben verbuchen“ klicken (Buchung wird bezahlt, Rechnung und Bestätigung gehen raus). Oder in Stripe erstatten.');
   z.push('Stripe-Kunde: https://dashboard.stripe.com/' + (r.livemode ? '' : 'test/') + 'customers/' + r.kunde);
   return z.join('\n');
 }
