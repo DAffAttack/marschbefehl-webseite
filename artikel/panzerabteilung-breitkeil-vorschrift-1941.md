@@ -20,7 +20,7 @@ Der Aufbau der Panzertruppe beginnt beim einzelnen Panzer. Vier oder fünf Panze
 
 <figure class="article-image">
   <img src="/assets/artikel/panzerabteilung-kompaniestaerke.jpg" alt="Zahlentafeln: leichte Kompanie 22 Panzer (17 Panzer III, 5 Panzer II), mittlere Kompanie 19 Panzer (14 Panzer IV, 5 Panzer II)." loading="lazy">
-  <figcaption>Sollstärke nach der Kriegsstärkenachweisung von 1941: leichte und mittlere Panzerkompanie. (Standbild aus dem Video)</figcaption>
+  <figcaption>Sollstärke nach der Kriegsstärkenachweisung von 1941: leichte und mittlere Panzerkompanie.</figcaption>
 </figure>
 
 Vier Kompanien bilden mit Stab und Stabskompanie eine Abteilung, vergleichbar dem Bataillon der Infanterie. Die Vorschrift legt drei leichte und eine mittlere Kompanie zugrunde, rechnerisch 85 Panzer in den Kompanien. Zwei Abteilungen bilden ein Panzer-Regiment, rechnerisch 170 Panzer ohne die Stäbe. Das Regiment ist nach der Vorschrift die Hauptstoßkraft der Division, begründet mit Feuerkraft, Panzerung und Beweglichkeit; seine Angriffskraft wirkt am besten im geschlossenen Einsatz.
@@ -39,7 +39,7 @@ Als gebräuchlichste Angriffsform nennt die Vorschrift den Breitkeil. Zwei Kompa
 
 <figure class="article-image">
   <img src="/assets/artikel/panzerabteilung-breitkeil.jpg" alt="Draufsicht auf eine Panzer-Abteilung im Breitkeil, etwa 1.000 Meter breit und 1.300 Meter tief, mit drei Linien von Kompanien." loading="lazy">
-  <figcaption>Die Panzer-Abteilung im Breitkeil: zwei leichte Kompanien vorn, die mittlere in der zweiten, eine leichte in der dritten Linie. (Standbild aus dem Video, Lagetisch: Beispielgelände, schematisch, kein realer Ort)</figcaption>
+  <figcaption>Die Panzer-Abteilung im Breitkeil: zwei leichte Kompanien vorn, die mittlere in der zweiten, eine leichte in der dritten Linie.</figcaption>
 </figure>
 
 Alle Abstände gelten nur als Anhalt, als Richtwert. Allein der Zusammenhang der Abteilung durfte nicht verlorengehen.
@@ -56,7 +56,7 @@ Funkstille hat einen klaren Zweck: Der Feind soll aus dem Funkverkehr keine Schl
 
 <figure class="article-image">
   <img src="/assets/artikel/panzerabteilung-funkstille.jpg" alt="Ein Waldstück auf dem Beispielgelände mit durchgestrichenem Funkzeichen über den Panzern im Bereitstellungsraum." loading="lazy">
-  <figcaption>Bereitstellung im Wald: Funkstille bis zum Antreten. (Standbild aus dem Video, Lagetisch: Beispielgelände, schematisch, kein realer Ort)</figcaption>
+  <figcaption>Bereitstellung im Wald: Funkstille bis zum Antreten.</figcaption>
 </figure>
 
 <p class="video-hint">Wie der Verband aus dem Wald in den Breitkeil tritt, ist im Video auf dem Beispielgelände zu sehen.</p>
@@ -73,7 +73,7 @@ Das erste Treffen soll das Hauptkampffeld rasch durchstoßen und dann die feindl
 
 <figure class="article-image">
   <img src="/assets/artikel/panzerabteilung-erstes-treffen.jpg" alt="Ein blauer Stoßpfeil führt durch das feindliche Hauptkampffeld zur feindlichen Artillerie." loading="lazy">
-  <figcaption>Das erste Treffen stößt durch das Hauptkampffeld bis zur feindlichen Artillerie. (Standbild aus dem Video, Lagetisch: Beispielgelände, schematisch, kein realer Ort)</figcaption>
+  <figcaption>Das erste Treffen stößt durch das Hauptkampffeld bis zur feindlichen Artillerie.</figcaption>
 </figure>
 
 Für Befehle, Meldungen und die Leitung des Artilleriefeuers dient die Stoßlinie, eine Hilfslinie zwischen zwei Kartenpunkten, möglichst Kirchtürmen, mit einer Zentimetereinteilung. Damit der Feind schwerer mithören kann, beginnt die Zählung an verschiedenen Tagen bei einer anderen Zahl. Liegt ein Ort 9 Zentimeter weit auf der Linie und 2,7 Zentimeter rechts davon, heißt es im Funkspruch: „9 rechts 2,7“.
@@ -88,7 +88,7 @@ Erscheinen feindliche Panzer, müssen sie angegriffen und vernichtet werden, auc
 
 <figure class="article-image">
   <img src="/assets/artikel/panzerabteilung-flankenstoss.jpg" alt="Das zweite Treffen umgeht ein Waldstück und stößt von Süden in Flanke und Rücken feindlicher Panzer." loading="lazy">
-  <figcaption>Das zweite Treffen nutzt den Wald als Deckung und stößt von Süden in Flanke und Rücken. (Standbild aus dem Video, Lagetisch: Beispielgelände, schematisch, kein realer Ort)</figcaption>
+  <figcaption>Das zweite Treffen nutzt den Wald als Deckung und stößt von Süden in Flanke und Rücken.</figcaption>
 </figure>
 
 <p class="video-hint">Die Zange aus Front und Flanke ist im Video als Lagebild nachgestellt.</p>
@@ -101,7 +101,7 @@ Das Tempo birgt eine Gefahr: Panzer fahren überraschend auf Minen auf, und je g
 
 <figure class="article-image">
   <img src="/assets/artikel/panzerabteilung-minengasse.jpg" alt="Panzer fahren hintereinander durch eine Gasse in einem Minenfeld vor der feindlichen Stellung." loading="lazy">
-  <figcaption>Pioniere schaffen eine Gasse, die Panzer fahren in der Spur. (Standbild aus dem Video, Lagetisch: Beispielgelände, schematisch, kein realer Ort)</figcaption>
+  <figcaption>Pioniere schaffen eine Gasse, die Panzer fahren in der Spur.</figcaption>
 </figure>
 
 Ortschaften schränken Sicht und Geschwindigkeit ein, dort drohen Nahangriffe mit Sprengladungen. Muss die Abteilung dennoch um einen Ort kämpfen, verlangt die Vorschrift das Umfassen gegen Rücken oder tiefe Flanke, während der Feind in der Front gefesselt und mit Nebel geblendet wird. Inbrandschießen der Häuser, heißt es weiter, beschleunige den Erfolg.
@@ -110,7 +110,7 @@ Weicht der Feind, beginnt die rastlose Verfolgung bis in die Nacht. Zur Rast ste
 
 <figure class="article-image">
   <img src="/assets/artikel/panzerabteilung-igel.jpg" alt="Panzer stehen nachts in einem aufgelockerten Kreis, die schwächsten Fahrzeuge in der Mitte." loading="lazy">
-  <figcaption>Der Igel bei Nacht: Feuer nach allen Seiten. (Standbild aus dem Video, Lagetisch: Beispielgelände, schematisch, kein realer Ort)</figcaption>
+  <figcaption>Der Igel bei Nacht: Feuer nach allen Seiten.</figcaption>
 </figure>
 
 <p class="video-hint">Gasse, Umfassung und den Igel bei Nacht zeigt das Video als 3D-Szenen.</p>
@@ -123,7 +123,7 @@ Das Dokument ist die Heeresdienstvorschrift 470/10, genehmigt vom Oberbefehlshab
 
 <figure class="article-image">
   <img src="/assets/artikel/panzerabteilung-hdv-470-10.jpg" alt="Nachbau des Umschlags der H.Dv. 470/10 mit Angaben zu Herausgeber, Genehmigung, Geltung und Einstufung." loading="lazy">
-  <figcaption>Die Heeresdienstvorschrift 470/10 vom 18. Januar 1941. (Nachbau, Standbild aus dem Video)</figcaption>
+  <figcaption>Die Heeresdienstvorschrift 470/10 vom 18. Januar 1941.</figcaption>
 </figure>
 
 Die Vorschrift beschreibt das Soll: wie ein Angriff verlaufen sollte, nicht wie er verlief.
