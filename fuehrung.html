@@ -136,6 +136,40 @@
   }
   .state-note.is-error{ border-color:#e3b9b0; background:#fdf5f3; color:#8a3f2f; }
 
+  /* ---------- Warteliste (14.12.2026): nur sichtbar, wenn kein Termin frei buchbar ist ---------- */
+  .warteliste{
+    display:none;
+    margin-top:22px;
+    padding:26px 26px 24px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-left:5px solid var(--green);
+    border-radius:14px;
+    box-shadow:0 6px 22px rgba(0,0,0,.05);
+  }
+  .warteliste.is-visible{ display:block; }
+  .warteliste h3{ margin:0 0 8px; font-size:19px; }
+  .warteliste p{ margin:0 0 16px; color:var(--ink-soft); line-height:1.6; font-size:15px; }
+  .wl-zeile{ display:flex; gap:10px; flex-wrap:wrap; }
+  .wl-zeile input[type=email]{
+    flex:1 1 240px; min-width:0; font:inherit; font-size:15px; padding:12px 14px;
+    border:1px solid var(--line); border-radius:9px; background:var(--paper); color:var(--ink);
+  }
+  .wl-zeile input[type=email]:focus{ outline:none; border-color:var(--green-dark); }
+  .wl-zeile button{
+    flex:0 0 auto; font:inherit; font-weight:700; font-size:15px; padding:12px 22px; border:0; border-radius:9px;
+    background:var(--green); color:var(--ink); cursor:pointer; transition:background .2s, transform .2s;
+  }
+  .wl-zeile button:hover{ background:var(--green-dark); transform:translateY(-1px); }
+  .wl-zeile button:disabled{ opacity:.6; cursor:default; transform:none; }
+  .wl-check{ display:flex; gap:10px; align-items:flex-start; margin-top:14px; font-size:13.5px; line-height:1.5; color:var(--muted); }
+  .wl-check input{ margin-top:3px; flex:0 0 auto; }
+  .wl-check a{ color:var(--green-dark); font-weight:600; }
+  .wl-honig{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  .wl-meldung{ display:none; margin-top:14px; padding:12px 14px; border-radius:9px; font-size:14.5px; line-height:1.5; }
+  .wl-meldung.is-ok{ display:block; background:#EEF4E0; color:#3f5418; }
+  .wl-meldung.is-error{ display:block; background:#fdf5f3; color:#8a3f2f; }
+
   /* ---------- Terminliste (wiederverwendet aus dem bisherigen Buchungssystem) ---------- */
   .termin-list{
     display:flex;
@@ -537,7 +571,7 @@
       <p class="ort-text" id="f-ort-text"></p>
     </div>
 
-    <div class="section-head">
+    <div class="section-head" id="termine">
       <h2>Buchbare Termine</h2>
       <span class="count" id="termin-count"></span>
     </div>
@@ -545,6 +579,18 @@
     <div id="termin-list-wrap">
       <div class="state-note" id="termin-state">Termine werden geladen …</div>
     </div>
+
+    <form class="warteliste" id="warteliste" novalidate>
+      <h3>Kein freier Termin mehr?</h3>
+      <p>Tragen Sie sich hier ein. Wenn ein neuer Termin online verfügbar ist, erhalten Sie zuerst die Information.</p>
+      <div class="wl-zeile">
+        <input type="email" id="wl-email" name="email" placeholder="Ihre E-Mail-Adresse" autocomplete="email" required aria-label="Ihre E-Mail-Adresse">
+        <button type="submit" id="wl-knopf">Eintragen</button>
+      </div>
+      <div class="wl-honig" aria-hidden="true"><label>Firma <input type="text" id="wl-firma" tabindex="-1" autocomplete="off"></label></div>
+      <label class="wl-check"><input type="checkbox" id="wl-einwilligung"> <span>Ja, schreiben Sie mir eine E-Mail, sobald ein neuer Termin dieser Führung buchbar ist. Sie erhalten zuerst eine Mail mit einem Bestätigungslink. Abmelden ist jederzeit mit einem Klick möglich. Mehr dazu in der <a href="/datenschutz.html#warteliste">Datenschutzerklärung</a>.</span></label>
+      <div class="wl-meldung" id="wl-meldung" role="status"></div>
+    </form>
 
     <template id="zahlarten-vorlage">
       <div class="za-kopf">So können Sie bezahlen</div>
@@ -913,7 +959,38 @@
     return card;
   }
 
+  // Warteliste (14.12.2026): sichtbar, wenn kein Termin frei für alle buchbar ist
+  // (alle ausgebucht, nur Vorab-Termine oder gar keine Termine).
+  var wlForm = document.getElementById('warteliste');
+  var wlFuehrungId = null;
+  function wartelisteZeigen(an){ wlForm.classList.toggle('is-visible', !!an); }
+  wlForm.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var meldung = document.getElementById('wl-meldung');
+    var knopf = document.getElementById('wl-knopf');
+    var email = document.getElementById('wl-email').value.trim();
+    function zeige(text, ok){ meldung.textContent = text; meldung.className = 'wl-meldung ' + (ok ? 'is-ok' : 'is-error'); }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ zeige('Bitte eine gültige E-Mail-Adresse eingeben.', false); return; }
+    if(!document.getElementById('wl-einwilligung').checked){ zeige('Bitte setzen Sie den Haken, damit wir Ihnen schreiben dürfen.', false); return; }
+    knopf.disabled = true;
+    fetch('/.netlify/functions/warteliste', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ fuehrungId: wlFuehrungId, email: email, einwilligung: true, firma: document.getElementById('wl-firma').value })
+    })
+      .then(function(res){ return res.json(); })
+      .then(function(data){
+        if(!data.ok){ zeige(data.error || 'Das hat nicht geklappt. Bitte später noch einmal versuchen.', false); knopf.disabled = false; return; }
+        zeige('Fast geschafft: Wir haben Ihnen eine E-Mail geschickt. Bitte klicken Sie dort auf „E-Mail-Adresse bestätigen“. Erst dann stehen Sie auf der Liste. Schauen Sie notfalls auch im Spam-Ordner nach.', true);
+        document.getElementById('wl-email').value = '';
+        document.getElementById('wl-einwilligung').checked = false;
+        knopf.disabled = false;
+      })
+      .catch(function(){ zeige('Keine Verbindung. Bitte später noch einmal versuchen.', false); knopf.disabled = false; });
+  });
+
   function ladeTermine(fuehrungId){
+    wlFuehrungId = fuehrungId;
     fetch('/.netlify/functions/termine-oeffentlich?fuehrungId=' + encodeURIComponent(fuehrungId))
       .then(function(res){ return res.json(); })
       .then(function(data){
@@ -923,6 +1000,7 @@
           return;
         }
         var termine = data.termine || [];
+        wartelisteZeigen(!termine.some(function(t){ return !t.ausgebucht && !t.vorab; }));
         countEl.textContent = termine.length > 0 ? (termine.length + (termine.length === 1 ? ' Termin' : ' Termine')) : '';
 
         if(termine.length === 0){

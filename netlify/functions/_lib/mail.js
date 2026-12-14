@@ -39,7 +39,7 @@ function slug(t) {
 }
 
 /**
- * @param {{an:string, betreff:string, text:string, html:string, anhaenge?:{dateiname:string, inhalt:Buffer|Uint8Array, typ:string}[], kopie?:boolean}} m
+ * @param {{an:string, betreff:string, text:string, html:string, anhaenge?:{dateiname:string, inhalt:Buffer|Uint8Array, typ:string}[], kopie?:boolean, kopfzeilen?:Object<string,string>}} m
  * @returns {Promise<{id:string, betriebsart:string}>}
  */
 async function mailSenden(m) {
@@ -54,7 +54,7 @@ async function mailSenden(m) {
     fs.writeFileSync(basis + '.html', m.html, 'utf8');
     fs.writeFileSync(basis + '.txt', 'An: ' + m.an + '\nVon: ' + absender() + '\nBetreff: ' + m.betreff + '\n\n' + m.text, 'utf8');
     for (const a of anhaenge) fs.writeFileSync(basis + '_' + a.dateiname, a.inhalt);
-    fs.writeFileSync(basis + '.json', JSON.stringify({ an: m.an, von: absender(), antwortAn: antwortAn(), kopieAn: m.kopie ? kopieAn() : '', betreff: m.betreff, anhaenge: anhaenge.map((a) => a.dateiname), zeit: new Date().toISOString() }, null, 2));
+    fs.writeFileSync(basis + '.json', JSON.stringify({ an: m.an, von: absender(), antwortAn: antwortAn(), kopieAn: m.kopie ? kopieAn() : '', betreff: m.betreff, anhaenge: anhaenge.map((a) => a.dateiname), kopfzeilen: m.kopfzeilen || {}, zeit: new Date().toISOString() }, null, 2));
     return { id: 'attrappe_' + stempel, betriebsart: art };
   }
   if (art !== 'resend') {
@@ -70,6 +70,8 @@ async function mailSenden(m) {
     html: m.html,
   };
   if (m.kopie && kopieAn()) body.bcc = [kopieAn()];
+  // Zusätzliche Kopfzeilen, z. B. List-Unsubscribe bei der Warteliste (14.12.2026).
+  if (m.kopfzeilen && Object.keys(m.kopfzeilen).length) body.headers = m.kopfzeilen;
   if (anhaenge.length) body.attachments = anhaenge.map((a) => (a.inlineId
     ? { filename: a.dateiname, content: a.inhalt.toString('base64'), content_type: a.typ, content_id: a.inlineId } // im HTML als cid:<inlineId>
     : { filename: a.dateiname, content: a.inhalt.toString('base64') }));
@@ -385,4 +387,54 @@ function ueberweisungVerfallenMail({ buchung, fuehrung, termin }) {
   return { betreff, text, html };
 }
 
-module.exports = { betriebsart, mailSenden, bestaetigungsMail, erinnerungsMail, neueBuchungMail, neueUeberweisungBuchungMail,stornoMail, absageMail, abgleichMail, ueberweisungMail, ueberweisungErinnerungMail, ueberweisungVerfallenMail, absender, antwortAn, kopieAn, attrappeOrdner };
+// ------------------------------------------------------------------ Warteliste (14.12.2026)
+// Double-Opt-in: erst die Bestätigungsmail, nach dem Klick die Info bei jedem neuen Termin.
+
+function knopf(link, text) {
+  return '<p style="margin:22px 0;"><a href="' + esc(link) + '" style="display:inline-block;background:#A1C74F;color:#1E1E1E;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:9px;">' + esc(text) + '</a></p>';
+}
+function abmeldeZeile(abmelden) {
+  return '<p style="color:#777;font-size:13px;line-height:1.55;margin:18px 0 0;">Sie möchten keine Nachricht mehr zu neuen Terminen? <a href="' + esc(abmelden) + '" style="color:#6F8F2E;">Hier abmelden</a>, dann löschen wir Ihre Adresse sofort.</p>';
+}
+
+function wartelisteBestaetigungMail({ fuehrung, bestaetigen, abmelden }) {
+  const titel = fuehrung.titel;
+  const text = 'Guten Tag,\n\nSie haben sich auf marschbefehl.com für die Führung „' + titel + '“ eingetragen. ' +
+    'Bitte bestätigen Sie mit diesem Link, dass wir Ihnen eine E-Mail schicken dürfen, sobald ein neuer Termin online buchbar ist:\n' + bestaetigen +
+    '\n\nWenn Sie sich nicht eingetragen haben, ignorieren Sie diese Mail einfach. Ohne Bestätigung löschen wir die Adresse nach 7 Tagen.\n\n' +
+    'Abmelden geht jederzeit: ' + abmelden + '\n\nEnrico Holland · Zeitreise Seelower Höhen · marschbefehl.com\n';
+  const html = htmlRahmen('Bitte bestätigen Sie Ihre E-Mail-Adresse',
+    '<p style="line-height:1.6;margin:0;">Sie haben sich für die Führung <strong>' + esc(titel) + '</strong> eingetragen. Bitte bestätigen Sie, dass wir Ihnen eine E-Mail schicken dürfen, sobald ein neuer Termin online buchbar ist.</p>' +
+    knopf(bestaetigen, 'E-Mail-Adresse bestätigen') +
+    '<p style="color:#777;font-size:13px;line-height:1.55;margin:0;">Wenn Sie sich nicht eingetragen haben, ignorieren Sie diese Mail einfach. Ohne Bestätigung löschen wir die Adresse nach 7 Tagen.</p>' +
+    abmeldeZeile(abmelden));
+  return { betreff: 'Bitte bestätigen: Info zu neuen Terminen – ' + titel, text, html };
+}
+
+function wartelisteTerminMail({ fuehrung, termine, buchen, abmelden }) {
+  const titel = fuehrung.titel;
+  const eins = termine.length === 1;
+  const zeilen = termine.map((t) => datumLesbar(t.datumIso, t.uhrzeit));
+  const kopf = eins ? 'Ein neuer Termin ist online' : 'Neue Termine sind online';
+  const text = 'Guten Tag,\n\nfür die Führung „' + titel + '“ ' + (eins ? 'ist ein neuer Termin' : 'sind neue Termine') + ' online buchbar:\n' +
+    zeilen.map((z) => '  · ' + z).join('\n') + '\n\nHier können Sie buchen:\n' + buchen +
+    '\n\nDie Plätze sind begrenzt und werden in der Reihenfolge der Buchung vergeben.\n\n' +
+    'Sie erhalten diese Mail, weil Sie sich auf marschbefehl.com für Informationen zu neuen Terminen eingetragen haben. Abmelden: ' + abmelden +
+    '\n\nEnrico Holland · Zeitreise Seelower Höhen · marschbefehl.com\n';
+  const html = htmlRahmen(kopf,
+    '<p style="line-height:1.6;margin:0;">Für die Führung <strong>' + esc(titel) + '</strong> ' + (eins ? 'ist ein neuer Termin' : 'sind neue Termine') + ' online buchbar:</p>' +
+    tabelle(zeilen.map((z) => ['Termin', esc(z)])) +
+    knopf(buchen, 'Jetzt Termin buchen') +
+    '<p style="color:#555;font-size:14px;line-height:1.55;margin:0;">Die Plätze sind begrenzt und werden in der Reihenfolge der Buchung vergeben.</p>' +
+    '<p style="color:#777;font-size:13px;line-height:1.55;margin:18px 0 0;">Sie erhalten diese Mail, weil Sie sich auf marschbefehl.com für Informationen zu neuen Terminen eingetragen haben.</p>' +
+    abmeldeZeile(abmelden));
+  return { betreff: (eins ? 'Neuer Termin: ' : 'Neue Termine: ') + titel + ' – ' + zeilen.join(', '), text, html };
+}
+
+function wartelisteBetreiberMail({ fuehrung, termine, anzahl }) {
+  const zeilen = termine.map((t) => datumLesbar(t.datumIso, t.uhrzeit));
+  const satz = anzahl + (anzahl === 1 ? ' Person' : ' Personen') + ' von der Warteliste ' + (anzahl === 1 ? 'hat' : 'haben') + ' die Info zum neuen Termin bekommen: ' + fuehrung.titel + ', ' + zeilen.join(', ') + '.';
+  return { betreff: 'Warteliste: ' + anzahl + ' informiert – ' + zeilen.join(', '), text: satz + '\n', html: htmlRahmen('Warteliste informiert', '<p style="line-height:1.6;margin:0;">' + esc(satz) + '</p>' + verwaltungKnopf()) };
+}
+
+module.exports = { wartelisteBestaetigungMail, wartelisteTerminMail, wartelisteBetreiberMail, betriebsart, mailSenden, bestaetigungsMail, erinnerungsMail, neueBuchungMail, neueUeberweisungBuchungMail,stornoMail, absageMail, abgleichMail, ueberweisungMail, ueberweisungErinnerungMail, ueberweisungVerfallenMail, absender, antwortAn, kopieAn, attrappeOrdner };

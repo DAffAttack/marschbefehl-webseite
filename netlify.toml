@@ -40,3 +40,7 @@
   to = "/spiel/:splat"
   status = 301
   force = true
+
+# Zeitgesteuert: Warteliste über neue Termine informieren, unbestätigte nach 7 Tagen löschen (14.12.2026)
+[functions."warteliste-versand"]
+  schedule = "*/10 * * * *"

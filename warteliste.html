@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Info zu neuen Terminen – Zeitreise Seelower Höhen</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/assets/nav.css">
+<script defer src="/assets/site-chrome.js"></script>
+<style>
+  /* Ergebnisseite der Warteliste (14.12.2026): Bestätigen und Abmelden aus den Mails landen hier. */
+  :root{
+    --green:#A1C74F;
+    --green-dark:#6F8F2E;
+    --green-soft:#EEF4E0;
+    --ink:#1E1E1E;
+    --muted:#5A5A5A;
+    --paper:#F7F7F2;
+    --card:#FFFFFF;
+    --line:#E3E3DC;
+    --red:#B9402E;
+  }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:"Segoe UI", system-ui, sans-serif; background:var(--paper); color:var(--ink); }
+  main{ max-width:720px; margin:0 auto; padding:48px 20px 72px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:32px; box-shadow:0 6px 24px rgba(0,0,0,.05); }
+  .status-row{ display:flex; align-items:center; gap:14px; margin-bottom:12px; }
+  .status-icon{ width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:0 0 44px; }
+  .status-icon svg{ width:24px; height:24px; }
+  .is-ok .status-icon{ background:var(--green-soft); color:var(--green-dark); }
+  .is-bad .status-icon{ background:#FBE9E5; color:var(--red); }
+  h1{ font-size:1.5rem; margin:0; }
+  p{ line-height:1.55; color:var(--muted); }
+  .actions{ margin-top:26px; display:flex; gap:12px; flex-wrap:wrap; }
+  .btn{ display:inline-block; padding:12px 20px; border-radius:10px; font-weight:600; text-decoration:none; background:var(--green); color:var(--ink); }
+  .btn.secondary{ background:transparent; border:1px solid var(--line); color:var(--ink); }
+  footer{ background:#2A2A26; color:#c7c7c2; text-align:center; padding:36px 24px; font-size:13px; margin-top:56px; }
+  footer a{ color:#c7c7c2; opacity:.85; text-decoration:none; }
+  footer a:hover{ opacity:1; text-decoration:underline; }
+</style>
+</head>
+<body>
+<header id="site-header"></header>
+
+<main>
+  <div class="card is-ok" id="card">
+    <div class="status-row">
+      <div class="status-icon" id="icon"></div>
+      <h1 id="titel"></h1>
+    </div>
+    <p id="text"></p>
+    <div class="actions" id="actions"></div>
+  </div>
+</main>
+
+<footer>
+  <div>&copy; 2026 Zeitreise Seelower Höhen</div>
+  <div style="margin-top:10px;">
+    <a href="/impressum.html">Impressum</a> &middot; <a href="/datenschutz.html">Datenschutz</a> &middot; <a href="/bewerten.html">Führung bewerten</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var ergebnis = q.get('ergebnis') || 'unbekannt';
+  var id = q.get('id') || '';
+  var HAKEN = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var KREUZ = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  var fuehrungLink = id && /^[0-9a-f-]{36}$/i.test(id) ? '/fuehrung.html?id=' + encodeURIComponent(id) : '/fuehrungen.html';
+
+  var inhalte = {
+    bestaetigt: {
+      ok: true,
+      titel: 'Sie stehen auf der Liste',
+      text: 'Danke, Ihre E-Mail-Adresse ist bestätigt. Sobald ein neuer Termin dieser Führung online buchbar ist, bekommen Sie innerhalb weniger Minuten eine E-Mail mit dem Link zum Buchen. Abmelden können Sie sich jederzeit über den Link in jeder dieser Mails.',
+      knopf: 'Zur Führung'
+    },
+    abgemeldet: {
+      ok: true,
+      titel: 'Sie sind abgemeldet',
+      text: 'Ihre E-Mail-Adresse ist gelöscht. Sie bekommen keine Nachrichten zu neuen Terminen mehr.',
+      knopf: 'Zur Führung'
+    },
+    unbekannt: {
+      ok: false,
+      titel: 'Dieser Link ist nicht mehr gültig',
+      text: 'Vielleicht wurde die Adresse schon abgemeldet, oder die Bestätigung ist älter als 7 Tage. Sie können sich auf der Seite der Führung einfach neu eintragen.',
+      knopf: 'Alle Führungen'
+    }
+  };
+  var c = inhalte[ergebnis] || inhalte.unbekannt;
+  document.getElementById('card').className = 'card ' + (c.ok ? 'is-ok' : 'is-bad');
+  document.getElementById('icon').innerHTML = c.ok ? HAKEN : KREUZ;
+  document.getElementById('titel').textContent = c.titel;
+  document.getElementById('text').textContent = c.text;
+  var a = document.createElement('a');
+  a.className = 'btn';
+  a.href = c.ok ? fuehrungLink : '/fuehrungen.html';
+  a.textContent = c.knopf;
+  document.getElementById('actions').appendChild(a);
+  document.title = c.titel + ' – Zeitreise Seelower Höhen';
+})();
+</script>
+</body>
+</html>

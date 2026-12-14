@@ -1212,6 +1212,7 @@
           '<div>' +
             '<h3>' + escapeHtml(f.titel) + '</h3>' +
             '<div class="meta">' + f.preisProPerson.toLocaleString('de-DE') + ' &euro; pro Person' + (f.heftPreis > 0 ? ' &middot; Heft ' + f.heftPreis.toLocaleString('de-DE') + ' &euro;' : '') + ' &middot; ' + escapeHtml(f.ort || 'kein Ort hinterlegt') + '</div>' +
+            '<div class="meta wl-zahl" data-fuehrung="' + escapeHtml(f.id) + '" title="Personen, die eine E-Mail bekommen, sobald ein neuer Termin dieser Führung online buchbar ist. Bestätigt heißt: Sie haben auf den Link in der Bestätigungsmail geklickt. Unbestätigte werden nach 7 Tagen gelöscht."></div>' +
           '</div>' +
         '</div>' +
         '<div class="admin-fuehrung-actions">' +
@@ -2159,6 +2160,21 @@
     });
   });
 
+  // Warteliste (14.12.2026): Anzahl je Führung unter dem Titel.
+  function wartelisteZahlen(){
+    fetch('/.netlify/functions/warteliste?zahl=1', {credentials: 'same-origin'})
+      .then(function(res){ return res.json(); })
+      .then(function(d){
+        if(!d.ok) return;
+        document.querySelectorAll('.wl-zahl').forEach(function(el){
+          var z = d.jeFuehrung[el.getAttribute('data-fuehrung')] || {bestaetigt: 0, wartet: 0};
+          el.textContent = 'Warteliste für neue Termine: ' + z.bestaetigt + (z.bestaetigt === 1 ? ' Person' : ' Personen') + ' bestätigt' +
+            (z.wartet ? ', ' + z.wartet + ' noch nicht bestätigt' : '');
+        });
+      })
+      .catch(function(){});
+  }
+
   function ladeFuehrungen(){
     api('list').then(function(r){
       if(r.status === 401){ goToLogin(); return; }
@@ -2195,6 +2211,7 @@
           .sort(function(a,b){ return new Date(a.datumIso+'T'+a.uhrzeit) - new Date(b.datumIso+'T'+b.uhrzeit); });
         fuehrungenWrap.appendChild(buildFuehrungEl(f, termineDieserFuehrung, buchungen));
       });
+      wartelisteZahlen();
     }).catch(function(){
       fuehrungenWrap.innerHTML = '<div class="state-note">Verbindung fehlgeschlagen.</div>';
     });
