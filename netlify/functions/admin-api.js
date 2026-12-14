@@ -294,6 +294,7 @@ exports.handler = async (event) => {
           guthabenMoeglich: guthabenVerbuchbar(b),
           guthabenGemeldet: guthabenVerbuchbar(b) && state.ereignisse.some((e) => e.art === 'guthaben-ohne-buchung' && e.buchungId === b.id),
           guthabenVerbuchtAm: b.guthabenZahlung ? b.guthabenZahlung.am : null,
+          zahlungOffen: b.zahlungOffen === true && b.status === 'abgelaufen',
         }));
       return json(200, { ok: true, fuehrungen, termine, buchungen, speicher: speicherIstLive() ? 'echt' : 'test' });
     }

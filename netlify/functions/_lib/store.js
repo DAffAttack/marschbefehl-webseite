@@ -111,7 +111,7 @@ const MAX_PROTOKOLL = 2000;
 const MAX_EREIGNIS_IDS = 1000;
 
 // Überweisung (E7, 04.11.2026): Der Platz bleibt nach der Wahl „Banküberweisung“ für
-// UEBERWEISUNG_TAGE gehalten, aber nie länger als bis UEBERWEISUNG_PUFFER_TAGE vor dem Termin.
+// UEBERWEISUNG_TAGE Bankarbeitstage (seit 14.12.2026, vorher Kalendertage) gehalten, aber nie länger als bis UEBERWEISUNG_PUFFER_TAGE vor dem Termin.
 // Angeboten wird die Überweisung nur, wenn der Termin mindestens UEBERWEISUNG_MIN_VORLAUF_TAGE
 // entfernt ist – sonst bleiben nur die Sofort-Zahlarten.
 const UEBERWEISUNG_TAGE = 5;
@@ -128,10 +128,45 @@ function ueberweisungMoeglich(termin, jetztMs) {
   return terminZeitMs(termin) - jetzt >= UEBERWEISUNG_MIN_VORLAUF_TAGE * TAG_MS;
 }
 
+// Bankarbeitstage (14.12.2026): Die Frist zählt UEBERWEISUNG_TAGE Werktage, an denen
+// SEPA-Überweisungen laufen (TARGET2-Kalender): Montag bis Freitag ohne Neujahr, Karfreitag,
+// Ostermontag, 1. Mai, 25. und 26. Dezember. Anlass: ZSH-2026-0037, Frist lief Sonntag ab,
+// das Geld kam Montag früh. Gerechnet wird mit dem Kalenderdatum in Berlin.
+function osterSonntag(jahr) {
+  // Gaußsche Osterformel (Meeus/Jones/Butcher)
+  const a = jahr % 19, b = Math.floor(jahr / 100), c = jahr % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const monat = Math.floor((h + l - 7 * m + 114) / 31), tag = ((h + l - 7 * m + 114) % 31) + 1;
+  return Date.UTC(jahr, monat - 1, tag);
+}
+function bankFeiertage(jahr) {
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const ostern = osterSonntag(jahr);
+  return new Set([jahr + '-01-01', iso(ostern - 2 * TAG_MS), iso(ostern + TAG_MS), jahr + '-05-01', jahr + '-12-25', jahr + '-12-26']);
+}
+const BERLIN_DATUM = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' });
+function berlinDatum(ms) { return BERLIN_DATUM.format(new Date(ms)); }
+function istBankarbeitstag(ms) {
+  const datum = berlinDatum(ms);
+  const wochentag = new Date(datum + 'T12:00:00Z').getUTCDay();
+  if (wochentag === 0 || wochentag === 6) return false;
+  return !bankFeiertage(Number(datum.slice(0, 4))).has(datum);
+}
+function plusBankarbeitstage(startMs, anzahl) {
+  let ms = startMs;
+  let n = 0;
+  while (n < anzahl) {
+    ms += TAG_MS;
+    if (istBankarbeitstag(ms)) n++;
+  }
+  return ms;
+}
+
 function ueberweisungFrist(termin, jetztMs) {
   const jetzt = typeof jetztMs === 'number' ? jetztMs : Date.now();
   const spaetestens = terminZeitMs(termin) - UEBERWEISUNG_PUFFER_TAGE * TAG_MS;
-  return new Date(Math.min(jetzt + UEBERWEISUNG_TAGE * TAG_MS, spaetestens)).toISOString();
+  return new Date(Math.min(plusBankarbeitstage(jetzt, UEBERWEISUNG_TAGE), spaetestens)).toISOString();
 }
 
 // Zählt eine Buchung als Platz belegend? Bezahlte immer; reservierte nur, solange die
@@ -368,4 +403,8 @@ module.exports = {
   UEBERWEISUNG_MIN_VORLAUF_TAGE,
   ueberweisungMoeglich,
   ueberweisungFrist,
+  plusBankarbeitstage,
+  istBankarbeitstag,
+  terminZeitMs,
+  TAG_MS,
 };

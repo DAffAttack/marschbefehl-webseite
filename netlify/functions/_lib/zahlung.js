@@ -417,10 +417,18 @@ async function erstatten({ buchung }) {
   if (art !== 'stripe') throw new Error('Zahlung ist noch nicht eingerichtet (STRIPE_SECRET_KEY fehlt).');
   if (!buchung.stripePaymentIntent) throw new Error('Zu dieser Buchung ist keine Zahlung hinterlegt.');
   const stripe = client();
-  const r = await stripe.refunds.create(
-    { payment_intent: buchung.stripePaymentIntent, metadata: { buchungId: buchung.id, nummer: buchung.nummer } },
-    { idempotencyKey: 'erstattung-' + buchung.id }
-  );
+  const daten = { payment_intent: buchung.stripePaymentIntent, metadata: { buchungId: buchung.id, nummer: buchung.nummer } };
+  let r;
+  try {
+    r = await stripe.refunds.create(daten, { idempotencyKey: 'erstattung-' + buchung.id });
+  } catch (err) {
+    // Banküberweisung (14.12.2026): Stripe kann dorthin nicht selbst zurücküberweisen und
+    // verlangt eine Adresse, an die es die Bitte um Bankdaten schickt (instructions_email).
+    // Nur in diesem Fall mit der Adresse des Gastes erneut versuchen.
+    const text = String(err && err.message || '');
+    if (!buchung.email || !/instructions_email|e-?mail/i.test(text)) throw err;
+    r = await stripe.refunds.create({ ...daten, instructions_email: buchung.email }, { idempotencyKey: 'erstattung-mail-' + buchung.id });
+  }
   return { erstattungId: r.id, betriebsart: art };
 }
 

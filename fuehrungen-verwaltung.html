@@ -1485,8 +1485,9 @@
     var s = b.status || 'bezahlt';
     var titel = s === 'reserviert' && b.reserviertBis ? 'reserviert bis ' + new Date(b.reserviertBis).toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}) + ' Uhr'
       : s === 'wartet-ueberweisung' ? 'Gast hat Überweisung gewählt, Platz gehalten bis ' + (b.ueberweisungFrist ? new Date(b.ueberweisungFrist).toLocaleDateString('de-DE') : '–') + (b.ueberweisung && b.ueberweisung.referenz ? ' · Verwendungszweck ' + b.ueberweisung.referenz : '') + '. Geldeingang meldet Stripe automatisch; danach bezahlt + Rechnung.'
-      : s === 'pruefen' ? 'Zahlung eingegangen, Betrag weicht ab' : '';
-    return '<span class="status-badge status-' + s + '" title="' + escapeHtml(titel) + '">' + (STATUS_TEXT[s] || s) + '</span>';
+      : s === 'pruefen' ? 'Zahlung eingegangen, Betrag weicht ab'
+      : s === 'abgelaufen' && b.zahlungOffen ? 'Überweisungsfrist vorbei, Platz freigegeben. Die Zahlung bei Stripe bleibt offen: Kommt das Geld noch, wird automatisch verbucht (Platz frei) oder erstattet (voll/Termin vorbei).' : '';
+    return '<span class="status-badge status-' + s + '" title="' + escapeHtml(titel) + '">' + (STATUS_TEXT[s] || s) + (s === 'abgelaufen' && b.zahlungOffen ? ' · Zahlung offen' : '') + '</span>';
   }
   function istInaktiv(b){ var s = b.status || 'bezahlt'; return s === 'abgelaufen' || s === 'storniert' || s === 'erstattet'; }
   // Storno-Rückfrage: bei bezahlten Buchungen mit oder ohne Erstattung (Teilnahmebedingungen),

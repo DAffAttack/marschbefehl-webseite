@@ -323,7 +323,7 @@ function ueberweisungMail({ buchung, fuehrung, termin }) {
   const u = buchung.ueberweisung || {};
   const hinweise = [
     'Der Verwendungszweck muss genau so angegeben werden, sonst kann die Zahlung nicht zugeordnet werden.',
-    'Der Platz ist bis ' + fristLesbar(buchung.ueberweisungFrist) + ' gehalten. Geht der Betrag bis dahin nicht ein, wird er wieder freigegeben und die Buchung verfällt.',
+    'Der Platz ist bis ' + fristLesbar(buchung.ueberweisungFrist) + ' gehalten. Geht der Betrag bis dahin nicht ein, wird er wieder freigegeben. Trifft das Geld danach noch ein, bestätigen wir die Buchung, sofern noch ein Platz frei ist; sonst erstatten wir es.',
     'Sobald das Geld eingegangen ist (in der Regel 1 bis 2 Werktage), kommt die Bestätigung mit Rechnung und Treffpunkt per E-Mail.',
   ];
   const text =
@@ -365,16 +365,16 @@ function ueberweisungErinnerungMail({ buchung, fuehrung, termin }) {
 
 function ueberweisungVerfallenMail({ buchung, fuehrung, termin }) {
   const wann = termin ? datumLesbar(termin.datumIso, termin.uhrzeit) : '';
-  const betreff = 'Buchung ' + buchung.nummer + ' verfallen: keine Überweisung eingegangen';
+  const betreff = 'Buchung ' + buchung.nummer + ': Platz nicht mehr reserviert, keine Überweisung eingegangen';
   const text =
-    'Hallo ' + buchung.name + ',\n\nfür die Buchung ' + buchung.nummer + (fuehrung ? ' für "' + fuehrung.titel + '"' : '') + (wann ? ' am ' + wann : '') + ' ist bis zur Frist keine Überweisung eingegangen. Der Platz wurde wieder freigegeben, die Buchung ist verfallen.\n\n' +
-    'Falls Sie den Betrag inzwischen doch überwiesen haben, antworten Sie bitte kurz auf diese Mail – wir klären das und erstatten den Betrag oder buchen Sie neu ein, sofern noch Plätze frei sind.\n\n' +
-    'Neu buchen: https://marschbefehl.com/fuehrungen.html (mit Sofort-Zahlart ist der Platz sofort fest).\n\nViele Grüße\nEnrico Holland\nZeitreise Seelower Höhen · marschbefehl.com\n';
+    'Hallo ' + buchung.name + ',\n\nfür die Buchung ' + buchung.nummer + (fuehrung ? ' für "' + fuehrung.titel + '"' : '') + (wann ? ' am ' + wann : '') + ' ist bis zur Frist keine Überweisung eingegangen. Der Platz ist deshalb nicht mehr für Sie reserviert.\n\n' +
+    'Falls Sie schon überwiesen haben, müssen Sie nichts tun: Geht der Betrag noch ein, bestätigen wir die Buchung automatisch, sofern dann noch ein Platz frei ist. Andernfalls erstatten wir den Betrag vollständig.\n\n' +
+    'Wer sicher teilnehmen möchte, bucht am besten neu: https://marschbefehl.com/fuehrungen.html (mit Sofort-Zahlart ist der Platz sofort fest). Bitte überweisen Sie dann nicht zusätzlich.\n\nViele Grüße\nEnrico Holland\nZeitreise Seelower Höhen · marschbefehl.com\n';
   const html = htmlRahmen(
-    'Buchung verfallen',
-    '<p>Hallo ' + esc(buchung.name) + ',</p><p>für die Buchung <strong>' + esc(buchung.nummer) + '</strong>' + (fuehrung ? ' für „' + esc(fuehrung.titel) + '“' : '') + (wann ? ' am ' + esc(wann) : '') + ' ist bis zur Frist keine Überweisung eingegangen. Der Platz wurde wieder freigegeben, die Buchung ist verfallen.</p>' +
-      '<p>Falls Sie den Betrag inzwischen doch überwiesen haben, antworten Sie bitte kurz auf diese Mail – wir klären das und erstatten den Betrag oder buchen Sie neu ein, sofern noch Plätze frei sind.</p>' +
-      '<p><a href="https://marschbefehl.com/fuehrungen.html" style="color:#6F8F2E;">Neu buchen</a> (mit Sofort-Zahlart ist der Platz sofort fest).</p><p>Viele Grüße<br>Enrico Holland<br>Zeitreise Seelower Höhen</p>'
+    'Platz nicht mehr reserviert',
+    '<p>Hallo ' + esc(buchung.name) + ',</p><p>für die Buchung <strong>' + esc(buchung.nummer) + '</strong>' + (fuehrung ? ' für „' + esc(fuehrung.titel) + '“' : '') + (wann ? ' am ' + esc(wann) : '') + ' ist bis zur Frist keine Überweisung eingegangen. Der Platz ist deshalb nicht mehr für Sie reserviert.</p>' +
+      '<p>Falls Sie schon überwiesen haben, müssen Sie nichts tun: Geht der Betrag noch ein, bestätigen wir die Buchung automatisch, sofern dann noch ein Platz frei ist. Andernfalls erstatten wir den Betrag vollständig.</p>' +
+      '<p><a href="https://marschbefehl.com/fuehrungen.html" style="color:#6F8F2E;">Neu buchen</a> (mit Sofort-Zahlart ist der Platz sofort fest). Bitte überweisen Sie dann nicht zusätzlich.</p><p>Viele Grüße<br>Enrico Holland<br>Zeitreise Seelower Höhen</p>'
   );
   return { betreff, text, html };
 }

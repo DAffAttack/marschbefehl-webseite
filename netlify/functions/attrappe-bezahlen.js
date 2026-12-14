@@ -16,7 +16,9 @@ const webhook = require('./stripe-webhook');
 //   ueberweisung-eingegangen Geld eingegangen (async_payment_succeeded) – E7
 //   ueberweisung-frist-vorbei Prüffall: setzt die Überweisungsfrist in die Vergangenheit
 //                            (kein Webhook; danach aufraeumen aufrufen) – E7
-const ERGEBNISSE = ['bezahlt', 'abgebrochen', 'betrag-falsch', 'ueberweisung-gewaehlt', 'ueberweisung-eingegangen', 'ueberweisung-frist-vorbei'];
+//   termin-vorbei            Prüffall: legt den Termin der Buchung 20 Tage in die Vergangenheit
+//                            (spätes Geld nach dem Termin, offene Zahlung schließen; 14.12.2026)
+const ERGEBNISSE = ['bezahlt', 'abgebrochen', 'betrag-falsch', 'ueberweisung-gewaehlt', 'ueberweisung-eingegangen', 'ueberweisung-frist-vorbei', 'termin-vorbei'];
 
 exports.handler = async (event) => {
   blobsVerbinden(event);
@@ -32,6 +34,18 @@ exports.handler = async (event) => {
   const state = await readState();
   const b = state.buchungen.find((x) => x.nummer === nr && x.stripeSessionId === s);
   if (!b) return errorResponse(404, 'Buchung nicht gefunden.');
+
+  if (ergebnis === 'termin-vorbei') {
+    const r = await withState((st) => {
+      const t = st.termine.find((y) => y.id === b.terminId);
+      if (!t) return { ok: false, status: 404, error: 'Termin fehlt.' };
+      t.datumIso = new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10);
+      protokoll(st, { art: 'attrappe-termin-vorbei', terminId: t.id, text: t.datumIso });
+      return { ok: true, datumIso: t.datumIso };
+    });
+    if (!r.ok) return errorResponse(r.status || 400, r.error);
+    return json(200, { ok: true, ergebnis, datumIso: r.datumIso });
+  }
 
   if (ergebnis === 'ueberweisung-frist-vorbei') {
     const r = await withState((st) => {

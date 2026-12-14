@@ -82,7 +82,9 @@ async function attrappe(nr, s, ergebnis) { return (await post('attrappe-bezahlen
   pruef('Status wartet-ueberweisung', bA && bA.status === 'wartet-ueberweisung', bA && bA.status);
   const fristMs = bA && bA.ueberweisungFrist ? new Date(bA.ueberweisungFrist).getTime() : 0;
   const terminMs = new Date(termin.datumIso + 'T' + termin.uhrzeit + ':00').getTime();
-  pruef('Frist: etwa 5 Tage, höchstens bis 3 Tage vor dem Termin', fristMs > Date.now() + 4.9 * 864e5 && fristMs <= Date.now() + 5.1 * 864e5 && fristMs <= terminMs - 3 * 864e5 + 1000, bA && bA.ueberweisungFrist);
+  // Seit 14.12.2026: 5 Bankarbeitstage (mind. 5, höchstens 11 Kalendertage, z. B. über Weihnachten), Ende an einem Bankarbeitstag
+  const { istBankarbeitstag } = require('../netlify/functions/_lib/store');
+  pruef('Frist: 5 Bankarbeitstage, höchstens bis 3 Tage vor dem Termin', fristMs > Date.now() + 4.9 * 864e5 && fristMs <= Date.now() + 11.1 * 864e5 && (istBankarbeitstag(fristMs) || fristMs >= terminMs - 3 * 864e5 - 1000) && fristMs <= terminMs - 3 * 864e5 + 1000, bA && bA.ueberweisungFrist);
   let t1 = (await liste()).termine.find((t) => t.id === T);
   pruef('Platz zählt als belegt (+2)', t1.belegtePersonen === belegtVorher + 2, t1.belegtePersonen + ' / ' + t1.maxPersonen);
   let st = await get('buchung-status?nr=' + A + '&s=' + sA);
@@ -116,8 +118,9 @@ async function attrappe(nr, s, ergebnis) { return (await post('attrappe-bezahlen
   bB = await buchung(Bn);
   pruef('Aufräumen → abgelaufen', bB.status === 'abgelaufen', bB.status);
   const pB = await protokollZu(Bn);
-  pruef('Protokoll: ueberweisung-verfallen + Zahlung abgebrochen', pB.some((x) => x.art === 'ueberweisung-verfallen') && pB.some((x) => x.art === 'zahlung-abgebrochen'), pB.map((x) => x.art).join(','));
-  pruef('Mail „verfallen“ im Ausgang', mailDateien(Bn, 'verfallen').length >= 1);
+  pruef('Protokoll: ueberweisung-verfallen + Zahlung bleibt offen (nicht abgebrochen)', pB.some((x) => x.art === 'ueberweisung-verfallen') && pB.some((x) => x.art === 'zahlung-bleibt-offen') && !pB.some((x) => x.art === 'zahlung-abgebrochen'), pB.map((x) => x.art).join(','));
+  pruef('Mail „nicht mehr reserviert“ im Ausgang, mit Hinweis auf automatisches Verbuchen', mailDateien(Bn, 'nicht mehr reserviert').length >= 1 && mailDateien(Bn, 'automatisch').length >= 1);
+  pruef('Verwaltung: Zahlung offen markiert', bB.zahlungOffen === true);
   t1 = (await liste()).termine.find((t) => t.id === T);
   pruef('Platz wieder frei (nur A belegt)', t1.belegtePersonen === belegtVorher + 2, t1.belegtePersonen + ' / ' + t1.maxPersonen);
 
@@ -125,6 +128,7 @@ async function attrappe(nr, s, ergebnis) { return (await post('attrappe-bezahlen
   w = await attrappe(Bn, sB, 'ueberweisung-eingegangen');
   bB = await buchung(Bn);
   pruef('Später Eingang → trotzdem bezahlt, Protokoll zahlung-nach-ablauf', bB.status === 'bezahlt' && (await protokollZu(Bn)).some((x) => x.art === 'zahlung-nach-ablauf'), bB.status);
+  pruef('Danach nicht mehr als offen markiert, Bestätigung im Ausgang', bB.zahlungOffen === false && mailDateien(Bn, 'bestätigt und bezahlt').length >= 1);
 
   // 7) Buchung C: Storno vor Geldeingang
   r = await post('buchung-anlegen', gast(3, 1, T)); const C = r.j.nummer; const sC = new URL(r.j.url).searchParams.get('s');

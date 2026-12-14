@@ -93,17 +93,43 @@ async function ueberweisungErinnern(buchungId) {
   return r;
 }
 
-/** Frist verstrichen: offene Zahlung bei Stripe abbrechen, Gast informieren. */
+/**
+ * Frist verstrichen: Platz ist frei (Status abgelaufen), Gast informieren.
+ * Seit 14.12.2026 bleibt die Zahlung bei Stripe OFFEN (vorher abgebrochen): Kommt das Geld
+ * noch, ordnet Stripe es der Buchung zu, der Webhook bestätigt sie, wenn noch ein Platz frei
+ * ist, und erstattet sonst automatisch. Geschlossen wird die Zahlung erst
+ * ZAHLUNG_OFFEN_NACH_TERMIN_TAGE nach dem Termin (aufraeumen → offeneZahlungSchliessen).
+ */
 async function nachUeberweisungVerfallen(buchungId) {
   const u = await buchungMitUmfeld(buchungId);
   if (!u) return { ok: false, error: 'Buchung fehlt.' };
-  const abbruch = await zahlungAbbrechen({ buchung: u.buchung });
   await withState((st) => {
     const x = st.buchungen.find((y) => y.id === buchungId);
-    if (x) protokoll(st, { art: abbruch.ok ? 'zahlung-abgebrochen' : 'zahlung-abbruch-fehlgeschlagen', buchungId: x.id, nummer: x.nummer, text: abbruch.hinweis || abbruch.status || abbruch.error || '' });
+    if (x) {
+      x.zahlungOffen = true;
+      protokoll(st, { art: 'zahlung-bleibt-offen', buchungId: x.id, nummer: x.nummer, text: 'spätes Geld wird automatisch verbucht oder erstattet' });
+    }
     return { ok: true };
   });
   return mailMitProtokoll(buchungId, ueberweisungVerfallenMail, 'mail-ueberweisung-verfallen');
 }
 
-module.exports = { nachUeberweisungGewaehlt, ueberweisungErinnern, nachUeberweisungVerfallen, ERINNERUNG_NACH_TAGEN };
+const ZAHLUNG_OFFEN_NACH_TERMIN_TAGE = 14;
+
+/** Offene Zahlung einer verfallenen Buchung endgültig bei Stripe abbrechen (lange nach dem Termin). */
+async function offeneZahlungSchliessen(buchungId) {
+  const u = await buchungMitUmfeld(buchungId);
+  if (!u) return { ok: false, error: 'Buchung fehlt.' };
+  const abbruch = await zahlungAbbrechen({ buchung: u.buchung });
+  await withState((st) => {
+    const x = st.buchungen.find((y) => y.id === buchungId);
+    if (x) {
+      if (abbruch.ok) x.zahlungOffen = false;
+      protokoll(st, { art: abbruch.ok ? 'zahlung-abgebrochen' : 'zahlung-abbruch-fehlgeschlagen', buchungId: x.id, nummer: x.nummer, text: (abbruch.hinweis || abbruch.status || abbruch.error || '') + ' (nach dem Termin)' });
+    }
+    return { ok: true };
+  });
+  return abbruch;
+}
+
+module.exports = { nachUeberweisungGewaehlt, ueberweisungErinnern, nachUeberweisungVerfallen, offeneZahlungSchliessen, ZAHLUNG_OFFEN_NACH_TERMIN_TAGE, ERINNERUNG_NACH_TAGEN };
