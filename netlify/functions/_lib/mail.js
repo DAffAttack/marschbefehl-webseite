@@ -417,14 +417,14 @@ function wartelisteTerminMail({ gruppen, abmelden }) {
   const kopf = eins ? 'Ein neuer Führungstermin ist online' : 'Neue Führungstermine sind online';
   const daten = (g) => g.termine.map((t) => datumLesbar(t.datumIso, t.uhrzeit));
   const text = 'Guten Tag,\n\n' + (eins ? 'ein neuer Führungstermin ist' : 'neue Führungstermine sind') + ' online buchbar:\n\n' +
-    gruppen.map((g) => g.fuehrung.titel + '\n' + daten(g).map((z) => '  · ' + z).join('\n') + '\n  Buchen: ' + g.buchen).join('\n\n') +
+    gruppen.map((g) => g.fuehrung.titel + '\n' + daten(g).map((z) => '  · ' + z).join('\n') + '\n  Termin ansehen: ' + g.buchen).join('\n\n') +
     '\n\nDie Plätze sind begrenzt und werden in der Reihenfolge der Buchung vergeben.\n\n' +
     'Sie erhalten diese Mail, weil Sie sich auf marschbefehl.com für Informationen zu neuen Führungsterminen eingetragen haben. Abmelden: ' + abmelden +
     '\n\nEnrico Holland · Zeitreise Seelower Höhen · marschbefehl.com\n';
   const html = htmlRahmen(kopf,
     '<p style="line-height:1.6;margin:0;">Ab sofort können Sie ' + (eins ? 'diesen Termin' : 'diese Termine') + ' buchen:</p>' +
     gruppen.map((g) => tabelle([['Führung', '<strong>' + esc(g.fuehrung.titel) + '</strong>']].concat(daten(g).map((z) => ['Termin', esc(z)]))) +
-      knopf(g.buchen, gruppen.length === 1 ? 'Jetzt Termin buchen' : 'Diesen Termin buchen')).join('') +
+      knopf(g.buchen, 'Termin ansehen')).join('') +
     '<p style="color:#555;font-size:14px;line-height:1.55;margin:0;">Die Plätze sind begrenzt und werden in der Reihenfolge der Buchung vergeben.</p>' +
     '<p style="color:#777;font-size:13px;line-height:1.55;margin:18px 0 0;">Sie erhalten diese Mail, weil Sie sich auf marschbefehl.com für Informationen zu neuen Führungsterminen eingetragen haben.</p>' +
     abmeldeZeile(abmelden));
