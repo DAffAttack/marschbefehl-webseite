@@ -136,7 +136,7 @@
   }
   .state-note.is-error{ border-color:#e3b9b0; background:#fdf5f3; color:#8a3f2f; }
 
-  /* ---------- Warteliste (14.12.2026): immer unter den Terminen, auch wenn noch Plätze frei sind ---------- */
+  /* ---------- Warteliste (14.12.2026): immer unter den Terminen, auch wenn noch Plätze frei sind; eine Liste für alle Führungen (15.12.2026) ---------- */
   .warteliste{
     display:none;
     margin-top:22px;
@@ -582,13 +582,13 @@
 
     <form class="warteliste" id="warteliste" novalidate>
       <h3>Kein passender Termin dabei?</h3>
-      <p>Tragen Sie sich hier ein. Sobald ein neuer Termin online ist, erfahren Sie zuerst, wann er stattfindet, und bekommen den Link zum Buchen.</p>
+      <p>Tragen Sie sich hier ein. Sobald ein neuer Führungstermin online ist, erfahren Sie zuerst, wann er stattfindet, und bekommen den Link zum Buchen. Das gilt für alle Führungen, auch für neue.</p>
       <div class="wl-zeile">
         <input type="email" id="wl-email" name="email" placeholder="Ihre E-Mail-Adresse" autocomplete="email" required aria-label="Ihre E-Mail-Adresse">
         <button type="submit" id="wl-knopf">Eintragen</button>
       </div>
       <div class="wl-honig" aria-hidden="true"><label>Firma <input type="text" id="wl-firma" tabindex="-1" autocomplete="off"></label></div>
-      <label class="wl-check"><input type="checkbox" id="wl-einwilligung"> <span>Ja, schreiben Sie mir eine E-Mail, sobald ein neuer Termin dieser Führung buchbar ist. Sie erhalten zuerst eine Mail mit einem Bestätigungslink. Abmelden ist jederzeit mit einem Klick möglich. Mehr dazu in der <a href="/datenschutz.html#warteliste">Datenschutzerklärung</a>.</span></label>
+      <label class="wl-check"><input type="checkbox" id="wl-einwilligung"> <span>Ja, schreiben Sie mir eine E-Mail, sobald ein neuer Führungstermin buchbar ist. Sie erhalten zuerst eine Mail mit einem Bestätigungslink. Abmelden ist jederzeit mit einem Klick möglich. Mehr dazu in der <a href="/datenschutz.html#warteliste">Datenschutzerklärung</a>.</span></label>
       <div class="wl-meldung" id="wl-meldung" role="status"></div>
     </form>
 

@@ -277,6 +277,8 @@
   .admin-fuehrung-info{ display:flex; gap:14px; flex:1; min-width:220px; }
   .admin-fuehrung-info h3{ font-size:16px; margin:0 0 4px; }
   .admin-fuehrung-info .meta{ font-size:12.5px; color:var(--muted); line-height:1.6; }
+  .wl-zahl{ margin:0 0 16px; padding:10px 14px; border-radius:9px; background:#EEF4E0; color:#3f5418; font-size:14px; font-weight:600; cursor:help; }
+  .wl-zahl:empty{ display:none; }
   .admin-fuehrung-actions{ display:flex; gap:8px; flex-wrap:wrap; }
 
   .fuehrung-edit-form{
@@ -720,6 +722,7 @@
     <div class="panel">
       <h2>Führungen &amp; Termine</h2>
       <p class="panel-sub">Pro Führung: Beschreibung/Bilder/Preis bearbeiten, Termine hinzufügen, Buchungen einsehen.</p>
+      <p class="wl-zahl" id="wl-zahl" title="Eine Liste für alle Führungen: Diese Personen bekommen eine E-Mail, sobald ein neuer Termin irgendeiner Führung online buchbar ist. Bestätigt heißt: Sie haben auf den Link in der Bestätigungsmail geklickt. Unbestätigte werden nach 7 Tagen gelöscht."></p>
       <div id="fuehrungen-wrap">
         <div class="state-note">Wird geladen …</div>
       </div>
@@ -1212,7 +1215,6 @@
           '<div>' +
             '<h3>' + escapeHtml(f.titel) + '</h3>' +
             '<div class="meta">' + f.preisProPerson.toLocaleString('de-DE') + ' &euro; pro Person' + (f.heftPreis > 0 ? ' &middot; Heft ' + f.heftPreis.toLocaleString('de-DE') + ' &euro;' : '') + ' &middot; ' + escapeHtml(f.ort || 'kein Ort hinterlegt') + '</div>' +
-            '<div class="meta wl-zahl" data-fuehrung="' + escapeHtml(f.id) + '" title="Personen, die eine E-Mail bekommen, sobald ein neuer Termin dieser Führung online buchbar ist. Bestätigt heißt: Sie haben auf den Link in der Bestätigungsmail geklickt. Unbestätigte werden nach 7 Tagen gelöscht."></div>' +
           '</div>' +
         '</div>' +
         '<div class="admin-fuehrung-actions">' +
@@ -2160,17 +2162,14 @@
     });
   });
 
-  // Warteliste (14.12.2026): Anzahl je Führung unter dem Titel.
+  // Warteliste (14.12.2026, eine Liste für alle Führungen seit 15.12.2026): Anzahl über der Liste.
   function wartelisteZahlen(){
     fetch('/.netlify/functions/warteliste?zahl=1', {credentials: 'same-origin'})
       .then(function(res){ return res.json(); })
       .then(function(d){
         if(!d.ok) return;
-        document.querySelectorAll('.wl-zahl').forEach(function(el){
-          var z = d.jeFuehrung[el.getAttribute('data-fuehrung')] || {bestaetigt: 0, wartet: 0};
-          el.textContent = 'Warteliste für neue Termine: ' + z.bestaetigt + (z.bestaetigt === 1 ? ' Person' : ' Personen') + ' bestätigt' +
-            (z.wartet ? ', ' + z.wartet + ' noch nicht bestätigt' : '');
-        });
+        document.getElementById('wl-zahl').textContent = 'Warteliste für neue Führungstermine: ' + d.bestaetigt + (d.bestaetigt === 1 ? ' Person' : ' Personen') + ' bestätigt' +
+          (d.wartet ? ', ' + d.wartet + ' noch nicht bestätigt' : '');
       })
       .catch(function(){});
   }

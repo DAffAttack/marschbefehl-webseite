@@ -1,17 +1,18 @@
-// Warteliste je Führung mit Double-Opt-in (Auftrag 14.12.2026).
+// Warteliste für neue Führungstermine mit Double-Opt-in (Auftrag 14.12.2026).
 //
-// Unter den Terminen einer Führung kann man sich immer mit seiner E-Mail-Adresse eintragen (auch
-// wenn noch Plätze frei sind, der Termin aber nicht passt, Wunsch 14.12.2026). Erst nach dem Klick in der Bestätigungsmail steht die Adresse auf der
-// Liste. Sobald danach ein neuer Termin dieser Führung online und für alle buchbar ist, geht
-// automatisch eine Mail mit dem Buchungslink raus (warteliste-versand.js, alle 10 Minuten).
-// Die Adresse BLEIBT danach auf der Liste (Entscheidung 14.12.2026) und bekommt bei jedem
-// weiteren neuen Termin wieder eine Mail, bis sie sich abmeldet.
+// EINE Liste für alle Führungen (Entscheidung 15.12.2026): Wer sich auf irgendeiner Führungsseite
+// einträgt, bekommt bei jedem neuen Termin JEDER Führung eine Mail, auch für Führungen, die es
+// beim Eintragen noch gar nicht gab. Das Feld steht immer unter den Terminen, auch wenn noch
+// Plätze frei sind (Wunsch 14.12.2026). Erst nach dem Klick in der Bestätigungsmail steht die
+// Adresse auf der Liste. Neue Termine meldet warteliste-versand.js (alle 10 Minuten).
+// Die Adresse BLEIBT danach auf der Liste (Entscheidung 14.12.2026), bis sie sich abmeldet.
 //
-// Speicher "fuehrungen-warteliste" (mit -live im Produktivbetrieb), ein Blob je Adresse und Führung:
-//   m/<fuehrungId>/<sha256(email)>  {email, fuehrungId, status:'wartet'|'bestaetigt', token,
-//                                    angemeldet, bestaetigt, basis, benachrichtigt:{terminId: zeit}}
-//   t/<token>                       -> Schlüssel des Eintrags (für Bestätigen/Abmelden)
-// Ein Blob je Eintrag: Eintragungen kommen sich nie gegenseitig oder den Buchungen in die Quere.
+// Speicher "fuehrungen-warteliste" (mit -live im Produktivbetrieb), ein Blob je Adresse:
+//   a/<sha256(email)>  {email, quelle:fuehrungId, status:'wartet'|'bestaetigt', token,
+//                       angemeldet, bestaetigt, basis, benachrichtigt:{terminId: zeit}}
+//   t/<token>          -> Schlüssel des Eintrags (für Bestätigen/Abmelden)
+// Altbestand bis 15.12.2026: m/<fuehrungId>/<sha256> (Liste je Führung). altBestandUmziehen()
+// führt solche Einträge in a/ zusammen; alte Links in Mails funktionieren weiter.
 
 const crypto = require('crypto');
 const { getStore } = require('@netlify/blobs');
@@ -24,8 +25,8 @@ function speicher() {
   return getStore({ name: speicherName('fuehrungen-warteliste'), consistency: 'strong' });
 }
 
-function eintragSchluessel(fuehrungId, email) {
-  return 'm/' + fuehrungId + '/' + crypto.createHash('sha256').update(email).digest('hex');
+function eintragSchluessel(email) {
+  return 'a/' + crypto.createHash('sha256').update(email).digest('hex');
 }
 
 function neuerToken() {
@@ -42,13 +43,13 @@ function basisAus(event) {
   return 'https://marschbefehl.com';
 }
 
-function links(basis, fuehrungId, token) {
+function links(basis, token) {
   const f = basis + '/.netlify/functions/warteliste';
-  return {
-    bestaetigen: f + '?bestaetigen=' + token,
-    abmelden: f + '?abmelden=' + token,
-    buchen: basis + '/fuehrung.html?id=' + encodeURIComponent(fuehrungId) + '#termine',
-  };
+  return { bestaetigen: f + '?bestaetigen=' + token, abmelden: f + '?abmelden=' + token };
+}
+
+function buchenLink(basis, fuehrungId) {
+  return basis + '/fuehrung.html?id=' + encodeURIComponent(fuehrungId) + '#termine';
 }
 
 // Ist der Termin gerade für jeden buchbar? (nicht abgesagt, in der Zukunft, kein Vorab-Zeitraum
@@ -61,20 +62,56 @@ function frischBuchbar(state, termin, jetztMs) {
   return buchbarePlaetze(termin) - belegtePersonen(state, termin.id) > 0;
 }
 
-// Welche Termine muss dieser bestätigte Eintrag noch erfahren? Neu ist ein Termin, der NACH der
-// Eintragung angelegt wurde (nicht nach der Bestätigung: wer sich einträgt und erst Stunden später
-// klickt, soll einen Termin aus der Zwischenzeit nicht verpassen). Ältere Termine ohne erstelltAm
-// gelten als alt.
+// Welche Termine (aller Führungen) muss dieser bestätigte Eintrag noch erfahren? Neu ist ein
+// Termin, der NACH der Eintragung angelegt wurde (nicht nach der Bestätigung: wer sich einträgt
+// und erst Stunden später klickt, soll einen Termin aus der Zwischenzeit nicht verpassen).
+// Ältere Termine ohne erstelltAm gelten als alt. Termine ohne existierende Führung zählen nicht.
 function faelligeTermine(state, eintrag, jetztMs) {
   if (!eintrag || eintrag.status !== 'bestaetigt') return [];
   const seit = new Date(eintrag.angemeldet).getTime();
   const schon = eintrag.benachrichtigt || {};
+  const fuehrungen = new Set((state.fuehrungen || []).map((f) => f.id));
   return state.termine
-    .filter((t) => t.fuehrungId === eintrag.fuehrungId)
+    .filter((t) => fuehrungen.has(t.fuehrungId))
     .filter((t) => t.erstelltAm && new Date(t.erstelltAm).getTime() > seit)
     .filter((t) => !schon[t.id])
     .filter((t) => frischBuchbar(state, t, jetztMs))
     .sort((a, b) => terminDatumZeit(a).getTime() - terminDatumZeit(b).getTime());
 }
 
-module.exports = { speicher, eintragSchluessel, neuerToken, basisAus, links, frischBuchbar, faelligeTermine, TOKEN_RE, UNBESTAETIGT_TAGE };
+// Zwei Einträge derselben Adresse zusammenführen: bestätigt gewinnt, früheste Eintragung zählt,
+// bereits gemeldete Termine aus beiden bleiben gemeldet.
+function zusammenfuehren(a, b) {
+  if (!a) return b;
+  const best = a.status === 'bestaetigt' ? a : b.status === 'bestaetigt' ? b : a;
+  const frueh = (x, y) => (!x ? y : !y ? x : (x < y ? x : y));
+  return {
+    ...best,
+    quelle: a.quelle || b.quelle || a.fuehrungId || b.fuehrungId || null,
+    angemeldet: frueh(a.angemeldet, b.angemeldet),
+    benachrichtigt: { ...(b.benachrichtigt || {}), ...(a.benachrichtigt || {}) },
+  };
+}
+
+// Altbestand (m/<fuehrungId>/<hash>) in a/<hash> überführen. Beide Tokens bleiben gültig:
+// t/<alterToken> zeigt danach auf den neuen Schlüssel.
+async function altBestandUmziehen(store) {
+  const { blobs } = await store.list({ prefix: 'm/' });
+  let umgezogen = 0;
+  for (const b of blobs) {
+    const alt = await store.get(b.key, { type: 'json' });
+    if (!alt) { await store.delete(b.key); continue; }
+    const k = eintragSchluessel(alt.email);
+    const vorhanden = await store.get(k, { type: 'json' });
+    const neu = zusammenfuehren(vorhanden, { ...alt, quelle: alt.fuehrungId });
+    delete neu.fuehrungId;
+    await store.setJSON(k, neu);
+    if (alt.token) await store.set('t/' + alt.token, k);
+    if (vorhanden && vorhanden.token && vorhanden.token !== neu.token) await store.set('t/' + vorhanden.token, k);
+    await store.delete(b.key);
+    umgezogen++;
+  }
+  return umgezogen;
+}
+
+module.exports = { speicher, eintragSchluessel, neuerToken, basisAus, links, buchenLink, frischBuchbar, faelligeTermine, zusammenfuehren, altBestandUmziehen, TOKEN_RE, UNBESTAETIGT_TAGE };

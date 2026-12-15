@@ -1,6 +1,6 @@
 // Zeitgesteuert (netlify.toml: alle 10 Minuten), Auftrag 14.12.2026:
-// Ist ein neuer Termin einer Führung online und für alle buchbar, bekommt jede bestätigte Adresse
-// der Warteliste dieser Führung eine Mail mit dem Buchungslink. Egal, ob der Termin in der
+// Ist ein neuer Termin irgendeiner Führung online und für alle buchbar, bekommt jede bestätigte
+// Adresse der Warteliste (eine Liste für alle Führungen, 15.12.2026) eine Mail mit dem Buchungslink. Egal, ob der Termin in der
 // Verwaltung angelegt wurde oder von der Folgetermin-Automatik (termin-nachschub).
 // Die Adresse bleibt danach auf der Liste; gemerkt wird je Termin, dass sie informiert ist.
 // Nebenbei: unbestätigte Eintragungen nach 7 Tagen löschen.
@@ -21,12 +21,13 @@ async function lauf() {
   const store = W.speicher();
   const state = await readState();
   const jetzt = Date.now();
-  const { blobs } = await store.list({ prefix: 'm/' });
+  await W.altBestandUmziehen(store);
+  const { blobs } = await store.list({ prefix: 'a/' });
 
   let gesendet = 0;
   let geloescht = 0;
   let rest = 0;
-  const bericht = new Map(); // fuehrungId|terminIds -> {fuehrung, termine, anzahl}
+  const bericht = new Map(); // terminIds -> {gruppen, anzahl}
 
   for (const b of blobs) {
     const d = await store.get(b.key, { type: 'json' });
@@ -43,14 +44,20 @@ async function lauf() {
 
     const termine = W.faelligeTermine(state, d, jetzt);
     if (termine.length === 0) continue;
-    const fuehrung = findFuehrung(state, d.fuehrungId);
-    if (!fuehrung) continue;
     if (gesendet >= MAX_MAILS_JE_LAUF) { rest++; continue; }
 
-    const l = W.links(d.basis || 'https://marschbefehl.com', d.fuehrungId, d.token);
+    const basis = d.basis || 'https://marschbefehl.com';
+    const l = W.links(basis, d.token);
+    // Termine nach Führung gruppieren, Reihenfolge nach dem frühesten Termin.
+    const gruppen = [];
+    for (const t of termine) {
+      let g = gruppen.find((x) => x.fuehrung.id === t.fuehrungId);
+      if (!g) { g = { fuehrung: findFuehrung(state, t.fuehrungId), termine: [], buchen: W.buchenLink(basis, t.fuehrungId) }; gruppen.push(g); }
+      g.termine.push(t);
+    }
     try {
       if (gesendet > 0) await pause(PAUSE_MS);
-      const m = wartelisteTerminMail({ fuehrung, termine, buchen: l.buchen, abmelden: l.abmelden });
+      const m = wartelisteTerminMail({ gruppen, abmelden: l.abmelden });
       await mailSenden({
         an: d.email,
         ...m,
@@ -66,8 +73,8 @@ async function lauf() {
     for (const t of termine) d.benachrichtigt[t.id] = zeit;
     await store.setJSON(b.key, d);
 
-    const schluessel = d.fuehrungId + '|' + termine.map((t) => t.id).join(',');
-    const eintrag = bericht.get(schluessel) || { fuehrung, termine, anzahl: 0 };
+    const schluessel = termine.map((t) => t.id).join(',');
+    const eintrag = bericht.get(schluessel) || { gruppen, anzahl: 0 };
     eintrag.anzahl++;
     bericht.set(schluessel, eintrag);
   }

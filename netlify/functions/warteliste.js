@@ -1,12 +1,14 @@
-// Warteliste je Führung mit Double-Opt-in (Auftrag 14.12.2026), Erklärung in _lib/warteliste.js.
+// Warteliste für neue Führungstermine mit Double-Opt-in (Auftrag 14.12.2026), EINE Liste für alle
+// Führungen (15.12.2026). Erklärung in _lib/warteliste.js.
 //
-// POST {fuehrungId, email, einwilligung:true, firma:''}  öffentlich: Eintrag "wartet" + Bestätigungsmail
+// POST {fuehrungId?, email, einwilligung:true, firma:''}  öffentlich: Eintrag "wartet" + Bestätigungsmail
+//                               (fuehrungId nur als Herkunft: auf welcher Seite eingetragen)
 // GET  ?bestaetigen=<token>     Eintrag "bestaetigt" -> /warteliste.html?ergebnis=bestaetigt
 // GET  ?abmelden=<token>        Eintrag gelöscht     -> /warteliste.html?ergebnis=abgemeldet
 // POST ?abmelden=<token>        Ein-Klick-Abmeldung aus dem Mailprogramm (List-Unsubscribe-Post)
-// GET  ?zahl=1                  nur mit Verwaltungs-Sitzung: Anzahl je Führung (wartet/bestätigt)
+// GET  ?zahl=1                  nur mit Verwaltungs-Sitzung: Anzahl {wartet, bestaetigt}
 //
-// Gespeichert werden nur E-Mail, Führung, Zeitpunkte und ein Zufallsschlüssel. Die IP dient nur
+// Gespeichert werden nur E-Mail, Herkunftsseite, Zeitpunkte und ein Zufallsschlüssel. Die IP dient nur
 // flüchtig der Bremse. Die Antwort auf eine Eintragung verrät nie, ob die Adresse schon drauf ist.
 
 const { blobsVerbinden, readState, findFuehrung } = require('./_lib/store');
@@ -66,19 +68,19 @@ exports.handler = async (event) => {
       if (q.zahl) {
         const a = angemeldet(event, {});
         if (!a.ok) return errorResponse(401, 'Bitte anmelden.');
-        const { blobs } = await store.list({ prefix: 'm/' });
-        const jeFuehrung = {};
+        await W.altBestandUmziehen(store);
+        const { blobs } = await store.list({ prefix: 'a/' });
+        const zahl = { wartet: 0, bestaetigt: 0 };
         for (const b of blobs) {
           const d = await store.get(b.key, { type: 'json' });
           if (!d) continue;
-          const z = jeFuehrung[d.fuehrungId] || (jeFuehrung[d.fuehrungId] = { wartet: 0, bestaetigt: 0 });
-          if (d.status === 'bestaetigt') z.bestaetigt++; else z.wartet++;
+          if (d.status === 'bestaetigt') zahl.bestaetigt++; else zahl.wartet++;
         }
-        return json(200, { ok: true, jeFuehrung });
+        return json(200, { ok: true, ...zahl });
       }
       if (q.abmelden) {
         const d = await abmelden(store, q.abmelden);
-        return weiter(d ? 'abgemeldet' : 'unbekannt', d && d.fuehrungId);
+        return weiter(d ? 'abgemeldet' : 'unbekannt', d && (d.quelle || d.fuehrungId));
       }
       if (q.bestaetigen) {
         const e = await eintragZumToken(store, q.bestaetigen);
@@ -88,7 +90,7 @@ exports.handler = async (event) => {
           e.d.bestaetigt = new Date().toISOString();
           await store.setJSON(e.k, e.d);
         }
-        return weiter('bestaetigt', e.d.fuehrungId);
+        return weiter('bestaetigt', e.d.quelle || e.d.fuehrungId);
       }
       return weiter('unbekannt');
     }
@@ -100,15 +102,16 @@ exports.handler = async (event) => {
     if (bremseGreift(clientIp(event))) return errorResponse(429, 'Zu viele Versuche. Bitte in einer Stunde noch einmal.');
     if (!istGueltigeEmail(body.email)) return errorResponse(400, 'Bitte eine gültige E-Mail-Adresse eingeben.');
     if (body.einwilligung !== true) return errorResponse(400, 'Bitte setzen Sie den Haken, damit wir Ihnen schreiben dürfen.');
-    const fuehrungId = typeof body.fuehrungId === 'string' ? body.fuehrungId.trim() : '';
-    if (!istGueltigeId(fuehrungId)) return errorResponse(400, 'Ungültige Führung.');
-
-    const state = await readState();
-    const fuehrung = findFuehrung(state, fuehrungId);
-    if (!fuehrung) return errorResponse(404, 'Diese Führung gibt es nicht.');
+    // Herkunft (Führungsseite) nur merken, wenn es die Führung gibt; nötig ist sie nicht.
+    let quelle = null;
+    const fid = typeof body.fuehrungId === 'string' ? body.fuehrungId.trim() : '';
+    if (fid && istGueltigeId(fid)) {
+      const state = await readState();
+      if (findFuehrung(state, fid)) quelle = fid;
+    }
 
     const email = body.email.trim().toLowerCase();
-    const k = W.eintragSchluessel(fuehrungId, email);
+    const k = W.eintragSchluessel(email);
     const alt = await store.get(k, { type: 'json' });
     // Schon bestätigt: nichts tun, gleiche Antwort wie sonst.
     if (alt && alt.status === 'bestaetigt') return json(200, { ok: true });
@@ -120,7 +123,7 @@ exports.handler = async (event) => {
     const basis = W.basisAus(event);
     const eintrag = {
       email,
-      fuehrungId,
+      quelle: quelle || (alt && alt.quelle) || null,
       status: 'wartet',
       token,
       angemeldet: alt && alt.angemeldet ? alt.angemeldet : jetzt,
@@ -131,9 +134,9 @@ exports.handler = async (event) => {
     await store.setJSON(k, eintrag);
     await store.set('t/' + token, k);
 
-    const l = W.links(basis, fuehrungId, token);
+    const l = W.links(basis, token);
     try {
-      const m = wartelisteBestaetigungMail({ fuehrung, bestaetigen: l.bestaetigen, abmelden: l.abmelden });
+      const m = wartelisteBestaetigungMail({ bestaetigen: l.bestaetigen, abmelden: l.abmelden });
       await mailSenden({ an: email, ...m });
     } catch (err) {
       console.error('warteliste: Bestätigungsmail fehlgeschlagen', err.message);
